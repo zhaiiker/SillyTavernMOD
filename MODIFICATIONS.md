@@ -3,8 +3,8 @@
 > 本文件记录在官方 SillyTavern 基础上进行的二次开发，
 > 以便后续官方版本升级时快速定位和维护这些修改点。
 >
-> **当前上游基线**：SillyTavern **1.19.0**（upstream tag / commit `7e8663cd9c184a550b37238218bdd32c6efc68e9`）。
-> **最近同步**：2026-09-15，合并提交 `b217d36eec988d93b0fc28f90af447b3aa9b8198`（`Merge upstream SillyTavern 1.19.0`）。
+> **当前上游基线**：SillyTavern **1.19.1**（upstream tag / commit `82b64a45c34facbc98ff4b9f33c067d3ccab6a17`）。
+> **最近同步**：2026-12-06，合并 `upstream/release`（`Merge upstream SillyTavern 1.19.1`）。
 
 ## 架构概述
 
@@ -16,7 +16,7 @@
 ### `src/server-main.js`
 
 > **升级排查**：在仓库根目录执行 `rg "\[STC-MOD\]" src/server-main.js` 可列出全部注入点（当前共 **7 个功能标记 / 6 个挂钩 + Cookie 条件配置 + 1 处静态缓存替换**）。
-> 下列行号基于 **SillyTavern 1.19.0 + 当前 MOD** 的 `src/server-main.js`（文件总行数 **539**）；合并上游后行号会漂移，以 `[STC-MOD]` 注释与相邻官方代码锚点为准。
+> 下列行号基于 **SillyTavern 1.19.1 + 当前 MOD** 的 `src/server-main.js`（文件总行数 **538**）；合并上游后行号会漂移，以 `[STC-MOD]` 注释与相邻官方代码锚点为准。
 
 | 钩子编号 | 行号（当前） | 官方锚点（插入位置） | 修改内容 | 目的 |
 |---------|------------|---------------------|---------|------|
@@ -156,7 +156,7 @@ if (stcMod?.setupPrivateRoutes) await stcMod.setupPrivateRoutes(app);
 ### 具体代码差异
 
 #### `src/endpoints/secrets.js` 后端接口注入
-在核心逻辑中引入 STC-MOD API 密钥保险箱（`src/stc-mod/services/privacy-vault.js`）的方法；以下位置基于 1.19.0 合并结果：
+在核心逻辑中引入 STC-MOD API 密钥保险箱（`src/stc-mod/services/privacy-vault.js`）的方法；以下位置基于 1.19.1 合并结果：
 - **`writeSecret`（约第 324–335 行）**：写入 API key 前拦截检测；状态合规时加密 `value` 后落盘，要求启用保险箱但尚未启用时抛出 `VaultRequiredError`。
 - **`readSecret`（约第 415–432 行）**：检测密文并通过保险箱解密；锁定时抛出 `VaultLockedError`。
 - **`getSecretState`（约第 514–529 行）**：加密 Key 在前端显示为 `*******`，并带 `encrypted: true` 标识，绝不返回密文负载。
@@ -164,7 +164,7 @@ if (stcMod?.setupPrivateRoutes) await stcMod.setupPrivateRoutes(app);
 - **`/write`、`/read`、`/view`、`/find`（约第 682–792 行）**：捕获保险箱异常并通过 `sendVaultError` 返回 423 Locked 或 428 Precondition Required，同时保留上游 1.19.0 的路由校验与错误处理。
 
 #### `public/scripts/secrets.js` 前端拦截注入
-在前端增加相关的交互和校验代码（以下位置基于 1.19.0 合并结果）：
+在前端增加相关的交互和校验代码（以下位置基于 1.19.1 合并结果）：
 - **API 密钥保险箱模块（第 341–530 行）**：`STC-MOD` 代码块包含 `readSecretVaultStatus`、`askVaultPassphrase`、`enableSecretVault`、`unlockSecretVault`、`ensureSecretVaultReadyForWrite`、`retrySecretWriteAfterVaultAction`、`maybeOfferVaultMigration`。
 - **`writeSecret` 拦截（第 541 行起）**：调用 `/api/secrets/write` 前执行 `ensureSecretVaultReadyForWrite()`；收到保险箱错误后以 `retrySecretWriteAfterVaultAction()` 引导用户。
 - **`readSecretState`（第 613 行起）**：成功加载秘密状态后调用 `maybeOfferVaultMigration()`。
