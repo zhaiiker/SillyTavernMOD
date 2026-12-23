@@ -1,18 +1,18 @@
 #stc-user-info {
     position: fixed;
-    background: rgba(22, 33, 62, 0.95);
-    color: #ddd;
+    background: var(--SmartThemeBlurTintColor, rgba(23, 23, 23, 0.95));
+    color: var(--SmartThemeBodyColor, rgb(220, 220, 210));
     padding: 8px 12px;
     border-radius: 8px;
     font-size: 12px;
     z-index: 2147483647;
     max-width: 220px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 2px 12px var(--SmartThemeShadowColor, rgba(0, 0, 0, 0.5));
     cursor: grab;
     user-select: none;
-    transition: box-shadow 0.2s, background 0.2s;
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: box-shadow 0.2s, background 0.2s, border-color 0.2s;
+    backdrop-filter: blur(var(--SmartThemeBlurStrength, 8px));
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.15));
     pointer-events: auto;
     visibility: visible;
     opacity: 1;
@@ -25,15 +25,17 @@
 }
 
 #stc-user-info:hover {
-    background: rgba(22, 33, 62, 1);
+    border-color: var(--SmartThemeQuoteColor, var(--SmartThemeBorderColor));
     transform: translateY(-2px);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 4px 16px var(--SmartThemeShadowColor, rgba(0, 0, 0, 0.6));
 }
 
 #stc-admin-btn {
     position: fixed;
-    background: #6c63ff;
-    color: #fff;
+    background: var(--SmartThemeBlurTintColor, rgba(23, 23, 23, 0.92));
+    color: var(--SmartThemeBodyColor, rgb(220, 220, 210));
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.2));
+    backdrop-filter: blur(var(--SmartThemeBlurStrength, 8px));
     width: 42px;
     height: 42px;
     border-radius: 50%;
@@ -43,38 +45,39 @@
     cursor: grab;
     user-select: none;
     z-index: 2147483647;
-    box-shadow: 0 2px 12px rgba(108, 99, 255, 0.6);
+    box-shadow: 0 2px 12px var(--SmartThemeShadowColor, rgba(0, 0, 0, 0.5));
     font-size: 18px;
-    transition: box-shadow 0.2s, background 0.2s;
+    transition: box-shadow 0.2s, background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
     pointer-events: auto;
     visibility: visible !important;
     opacity: 1 !important;
 }
 
 #stc-admin-btn:hover {
-    background: #5a52e0;
-    transform: scale(1.15);
-    box-shadow: 0 4px 20px rgba(108, 99, 255, 0.8);
+    color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor));
+    border-color: var(--SmartThemeQuoteColor, var(--SmartThemeBorderColor));
+    transform: scale(1.1);
+    box-shadow: 0 4px 18px var(--SmartThemeShadowColor, rgba(0, 0, 0, 0.65));
 }
 
 #stc-nav-admin-btn {
     cursor: pointer;
-    color: #8ab4f8;
+    color: var(--SmartThemeBodyColor, inherit);
     transition: color 0.2s;
 }
 
 #stc-nav-admin-btn:hover {
-    color: #6c63ff;
+    color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor));
 }
 
 #stc-nav-storage-btn {
     cursor: pointer;
-    color: #4a90e2;
+    color: var(--SmartThemeBodyColor, inherit);
     transition: color 0.2s;
 }
 
 #stc-nav-storage-btn:hover {
-    color: #2ecc71;
+    color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor));
 }
 
 .stc-panel-overlay {
@@ -94,15 +97,17 @@
 }
 
 .stc-panel {
-    background: #16213e;
+    background: var(--SmartThemeBlurTintColor, rgba(23, 23, 23, 0.95));
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.15));
+    backdrop-filter: blur(var(--SmartThemeBlurStrength, 8px));
     border-radius: 12px;
     padding: 30px;
     max-width: 600px;
     width: 90%;
     max-height: 80vh;
     overflow-y: auto;
-    color: #eee;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    color: var(--SmartThemeBodyColor, rgb(220, 220, 210));
+    box-shadow: 0 8px 32px var(--SmartThemeShadowColor, rgba(0, 0, 0, 0.45));
     animation: stcSlideUp 0.2s ease;
 }
 
@@ -118,7 +123,8 @@
 }
 
 .stc-admin-card {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--SmartThemeBotMesBlurTintColor, rgba(255, 255, 255, 0.05));
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.1));
     padding: 15px;
     border-radius: 8px;
     cursor: pointer;
@@ -126,7 +132,7 @@
 }
 
 .stc-admin-card:hover {
-    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--SmartThemeQuoteColor, var(--SmartThemeBorderColor));
     transform: translateY(-2px);
 }
 
@@ -137,16 +143,21 @@
 
 #stc-admin-modal > div {
     animation: stcSlideUp 0.25s ease;
+    background: var(--SmartThemeBlurTintColor, rgba(23, 23, 23, 0.96)) !important;
+    color: var(--SmartThemeBodyColor, rgb(220, 220, 210)) !important;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.15));
+    backdrop-filter: blur(var(--SmartThemeBlurStrength, 10px));
 }
 
 .stc-tab-btn {
     border-bottom: 2px solid transparent;
     margin-bottom: -1px;
+    color: var(--SmartThemeEmColor, rgba(220, 220, 210, 0.7));
 }
 
 .stc-tab-btn:hover {
-    background: rgba(255, 255, 255, 0.08) !important;
-    color: #ddd !important;
+    background: var(--SmartThemeBotMesBlurTintColor, rgba(255, 255, 255, 0.08)) !important;
+    color: var(--SmartThemeBodyColor, rgb(220, 220, 210)) !important;
 }
 
 #stc-tab-content {

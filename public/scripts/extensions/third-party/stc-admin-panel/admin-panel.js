@@ -156,7 +156,7 @@ function createPagination(current, total, btnClass = 'stc-page-btn') {
         <button class="${btnClass} menu_button" data-page="${current - 1}" ${current <= 1 ? 'disabled' : ''} style="padding:4px 10px;white-space:nowrap">
             <i class="fa-solid fa-chevron-left"></i> 上一页</button>
         ${pages.map(p => p === '...' ? `<span style="opacity:.5;padding:0 4px">...</span>` :
-            `<button class="${btnClass} menu_button" data-page="${p}" ${p === current ? 'disabled style="background:rgba(108,99,255,.4)"' : ''} style="padding:4px 10px;min-width:36px">${p}</button>`
+            `<button class="${btnClass} menu_button" data-page="${p}" ${p === current ? 'disabled style="border-color:var(--SmartThemeQuoteColor,var(--SmartThemeBorderColor));color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor));font-weight:700"' : ''} style="padding:4px 10px;min-width:36px">${p}</button>`
         ).join('')}
         <button class="${btnClass} menu_button" data-page="${current + 1}" ${current >= total ? 'disabled' : ''} style="padding:4px 10px;white-space:nowrap">
             下一页 <i class="fa-solid fa-chevron-right"></i></button>
@@ -167,16 +167,16 @@ function createPagination(current, total, btnClass = 'stc-page-btn') {
 export function buildAdminPanelHTML() {
     return `
 <div id="stc-admin-modal" style="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2147483647;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto">
-  <div style="position:relative;z-index:1;background:#16213e;border-radius:12px;width:100%;max-width:960px;min-height:500px;box-shadow:0 8px 32px rgba(0,0,0,.5);color:#eee;font-family:sans-serif">
+  <div style="position:relative;z-index:1;background:var(--SmartThemeBlurTintColor,rgba(23,23,23,.96));border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.15));backdrop-filter:blur(var(--SmartThemeBlurStrength,10px));border-radius:12px;width:100%;max-width:960px;min-height:500px;box-shadow:0 8px 32px var(--SmartThemeShadowColor,rgba(0,0,0,.5));color:var(--SmartThemeBodyColor,rgb(220,220,210));font-family:inherit">
 
     <!-- Header -->
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid #2a3a5e">
-      <h2 style="margin:0;font-size:1.3em"><i class="fa-solid fa-screwdriver-wrench" style="color:#6c63ff;margin-right:8px"></i>STC 管理面板</h2>
-      <button id="stc-admin-close" style="background:none;border:none;color:#888;font-size:1.4em;cursor:pointer;padding:4px 8px">✕</button>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.12))">
+      <h2 style="margin:0;font-size:1.3em"><i class="fa-solid fa-screwdriver-wrench" style="color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor));margin-right:8px"></i>STC 管理面板</h2>
+      <button id="stc-admin-close" style="background:none;border:none;color:var(--SmartThemeEmColor,#aaa);font-size:1.4em;cursor:pointer;padding:4px 8px">✕</button>
     </div>
 
     <!-- Tabs -->
-    <div id="stc-tabs" style="display:flex;gap:4px;padding:12px 24px 0;flex-wrap:wrap;border-bottom:1px solid #2a3a5e">
+    <div id="stc-tabs" style="display:flex;gap:4px;padding:12px 24px 0;flex-wrap:wrap;border-bottom:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.12))">
       ${[
         ['system', 'fa-chart-line', '系统监控'],
         ['invitation', 'fa-ticket', '邀请码'],
@@ -223,13 +223,13 @@ export async function initAdminPanel() {
     document.querySelectorAll('.stc-tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             document.querySelectorAll('.stc-tab-btn').forEach(b => {
-                b.style.background = 'rgba(255,255,255,.04)';
-                b.style.color = '#aaa';
-                b.style.borderBottom = 'none';
+                b.style.background = 'var(--SmartThemeUserMesBlurTintColor, rgba(255,255,255,.04))';
+                b.style.color = 'var(--SmartThemeEmColor, #aaa)';
+                b.style.borderBottom = '2px solid transparent';
             });
-            btn.style.background = '#16213e';
-            btn.style.color = '#fff';
-            btn.style.borderBottom = '2px solid #6c63ff';
+            btn.style.background = 'var(--SmartThemeBotMesBlurTintColor, rgba(255,255,255,.08))';
+            btn.style.color = 'var(--SmartThemeBodyColor, #fff)';
+            btn.style.borderBottom = '2px solid var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor))';
             clearInterval(systemLoadInterval);
             systemLoadInterval = null;
             switchTab(btn.dataset.tab);
@@ -266,9 +266,9 @@ async function renderSystemTab(container) {
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:20px" id="stc-sys-cards">
         ${['cpu','memory','users','uptime'].map(k => `<div id="stc-sys-${k}" style="background:rgba(255,255,255,.05);border-radius:10px;padding:18px;text-align:center">
             <div style="color:#888;font-size:.8em;margin-bottom:6px">${{cpu:'CPU 使用率',memory:'内存使用',users:'活跃用户',uptime:'运行时间'}[k]}</div>
-            <div id="stc-sv-${k}" style="font-size:2em;font-weight:700;color:#6c63ff">—</div>
-            <div id="stc-ss-${k}" style="color:#888;font-size:.75em;margin-top:4px"></div>
-            <div id="stc-pb-${k}" style="background:#333;border-radius:3px;height:6px;margin-top:8px"><div id="stc-pp-${k}" style="height:100%;border-radius:3px;width:0;background:linear-gradient(90deg,#667eea,#764ba2);transition:width .5s"></div></div>
+            <div id="stc-sv-${k}" style="font-size:2em;font-weight:700;color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor))">—</div>
+            <div id="stc-ss-${k}" style="color:var(--SmartThemeEmColor,#888);font-size:.75em;margin-top:4px"></div>
+            <div id="stc-pb-${k}" style="background:var(--SmartThemeUserMesBlurTintColor,rgba(255,255,255,.1));border-radius:3px;height:6px;margin-top:8px"><div id="stc-pp-${k}" style="height:100%;border-radius:3px;width:0;background:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor));transition:width .5s"></div></div>
         </div>`).join('')}
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap">
@@ -337,7 +337,7 @@ function setCard(key, val, sub, pct, showBar = true) {
     if (b) b.style.display = showBar ? '' : 'none';
     if (p && showBar) {
         p.style.width = `${Math.min(pct, 100)}%`;
-        p.style.background = pct > 80 ? 'linear-gradient(90deg,#e74c3c,#c0392b)' : pct > 60 ? 'linear-gradient(90deg,#f39c12,#e67e22)' : 'linear-gradient(90deg,#667eea,#764ba2)';
+        p.style.background = pct > 80 ? '#e74c3c' : pct > 60 ? '#f39c12' : 'var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor))';
     }
 }
 
@@ -638,7 +638,7 @@ async function renderAnnouncementsTab(container) {
     container.innerHTML = `
       <!-- Type switch -->
       <div style="display:flex;gap:8px;margin-bottom:16px;justify-content:center">
-        <button id="stc-ann-tab-main" class="menu_button" data-anntype="main" style="padding:7px 24px;background:#6c63ff;white-space:nowrap;flex:0 1 auto;color:#fff">
+        <button id="stc-ann-tab-main" class="menu_button" data-anntype="main" style="padding:7px 24px;border-color:var(--SmartThemeQuoteColor,var(--SmartThemeBorderColor));white-space:nowrap;flex:0 1 auto">
           <i class="fa-solid fa-home"></i> 主站公告</button>
         <button id="stc-ann-tab-login" class="menu_button" data-anntype="login" style="padding:7px 24px;white-space:nowrap;flex:0 1 auto;color:#fff">
           <i class="fa-solid fa-right-to-bracket"></i> 登录页面公告</button>
@@ -678,7 +678,10 @@ async function renderAnnouncementsTab(container) {
         annType = type;
         ['main', 'login'].forEach(t => {
             const btn = document.getElementById(`stc-ann-tab-${t}`);
-            if (btn) btn.style.background = t === type ? '#6c63ff' : 'rgba(255,255,255,.06)';
+            if (btn) {
+                btn.style.borderColor = t === type ? 'var(--SmartThemeQuoteColor, var(--SmartThemeBorderColor))' : '';
+                btn.style.fontWeight = t === type ? '700' : '';
+            }
         });
         const typeWrap = document.getElementById('stc-ann-type-wrap');
         if (typeWrap) typeWrap.style.display = type === 'login' ? '' : 'none';
@@ -1484,11 +1487,11 @@ function renderStorageTable(data, total, totalPages, curPage, pageMiB, sortBy) {
 
         return `<tr style="border-bottom:1px solid rgba(255,255,255,.04);transition:background .1s"
                     onmouseover="this.style.background='rgba(255,255,255,.04)'"
-                    onmouseout="this.style.background='${isChecked ? 'rgba(108,99,255,.15)' : ''}'">
+                    onmouseout="this.style.background='${isChecked ? 'var(--SmartThemeBotMesBlurTintColor, rgba(255,255,255,.1))' : ''}'">
             <td style="padding:8px 10px;text-align:center;width:36px">
                 <input type="checkbox" class="stc-user-checkbox" data-handle="${esc(u.handle)}"
                     ${isChecked ? 'checked' : ''}
-                    style="width:15px;height:15px;cursor:pointer;accent-color:#6c63ff">
+                    style="width:15px;height:15px;cursor:pointer;accent-color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor))">
             </td>
             <td style="padding:8px 10px;font-weight:600">${esc(u.handle)}</td>
             <td style="padding:8px 10px;text-align:right;color:#eee;font-weight:600">${u.totalMiB} MiB</td>
@@ -1538,8 +1541,8 @@ function renderStorageTable(data, total, totalPages, curPage, pageMiB, sortBy) {
                 <i class="fa-solid ${sortIcon}"></i> ${sortLabel}</button>
         </div>
         <!-- Batch action bar -->
-        <div id="stc-batch-bar" style="display:${selectedCount > 0 ? 'flex' : 'none'};align-items:center;gap:10px;padding:8px 12px;background:rgba(108,99,255,.15);border:1px solid rgba(108,99,255,.4);border-radius:8px;margin-bottom:10px;flex-wrap:wrap">
-            <span style="font-size:.85em;color:#ccc"><i class="fa-solid fa-check-square" style="color:#6c63ff;margin-right:4px"></i>已选 <strong style="color:#fff" id="stc-selected-count">${selectedCount}</strong> 个用户</span>
+        <div id="stc-batch-bar" style="display:${selectedCount > 0 ? 'flex' : 'none'};align-items:center;gap:10px;padding:8px 12px;background:var(--SmartThemeBotMesBlurTintColor,rgba(255,255,255,.08));border:1px solid var(--SmartThemeQuoteColor,var(--SmartThemeBorderColor));border-radius:8px;margin-bottom:10px;flex-wrap:wrap">
+            <span style="font-size:.85em;color:var(--SmartThemeBodyColor,#ccc)"><i class="fa-solid fa-check-square" style="color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor));margin-right:4px"></i>已选 <strong style="color:var(--SmartThemeBodyColor,#fff)" id="stc-selected-count">${selectedCount}</strong> 个用户</span>
             <button id="stc-batch-delete-btn" class="menu_button" style="padding:5px 14px;font-size:.82em;background:#c0392b;color:#fff;white-space:nowrap">
                 <i class="fa-solid fa-trash-can"></i> 批量删除</button>
             <button id="stc-batch-clear-btn" class="menu_button" style="padding:5px 14px;font-size:.82em;color:#fff;white-space:nowrap">
@@ -1561,7 +1564,7 @@ function renderStorageTable(data, total, totalPages, curPage, pageMiB, sortBy) {
               <th style="padding:8px 10px;text-align:center;width:36px">
                 <input type="checkbox" id="stc-select-all" title="全选/取消全选"
                     ${allChecked ? 'checked' : ''}
-                    style="width:15px;height:15px;cursor:pointer;accent-color:#6c63ff"></th>
+                    style="width:15px;height:15px;cursor:pointer;accent-color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor))"></th>
               <th style="padding:8px 10px;text-align:left">用户</th>
               <th style="padding:8px 10px;text-align:right">总占用</th>
               <th style="padding:8px 10px;text-align:right">聊天记录</th>
@@ -1632,7 +1635,7 @@ function renderStorageTable(data, total, totalPages, curPage, pageMiB, sortBy) {
         // Update row highlight
         container.querySelectorAll('.stc-user-checkbox').forEach(cb => {
             const row = cb.closest('tr');
-            if (row) row.style.background = cb.checked ? 'rgba(108,99,255,.15)' : '';
+            if (row) row.style.background = cb.checked ? 'var(--SmartThemeBotMesBlurTintColor, rgba(255,255,255,.1))' : '';
         });
     };
 
@@ -1842,7 +1845,7 @@ async function renderTasksTab(container) {
 
       <!-- Scheduled Task Config -->
       <div style="background:rgba(255,255,255,.04);border-radius:10px;padding:16px">
-        <h3 style="margin:0 0 12px"><i class="fa-solid fa-clock" style="color:#9b59b6;margin-right:6px"></i>自动定时清理配置</h3>
+        <h3 style="margin:0 0 12px"><i class="fa-solid fa-clock" style="color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor));margin-right:6px"></i>自动定时清理配置</h3>
         <p style="margin:0 0 14px;font-size:.88em;color:#aaa">
           启用后，服务器将在后台按指定间隔自动清理所有用户的备份文件。</p>
         <div id="stc-task-config-form">

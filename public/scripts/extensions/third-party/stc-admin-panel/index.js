@@ -151,10 +151,11 @@ function showStorageQuotaToast(data) {
     toast.style.cssText = `
         position:fixed;bottom:16px;left:50%;transform:translateX(-50%);
         z-index:99999;max-width:420px;width:calc(100% - 32px);
-        background:#1e1e2e;border:1px solid rgba(231,76,60,.5);
+        background:var(--SmartThemeBlurTintColor,rgba(23,23,23,.95));border:1px solid var(--SmartThemeBorderColor,rgba(231,76,60,.5));
         border-left:4px solid #e74c3c;border-radius:10px;
-        padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.5);
-        color:#eee;font-size:.88em;font-family:inherit;
+        padding:14px 16px;box-shadow:0 6px 24px var(--SmartThemeShadowColor,rgba(0,0,0,.5));
+        color:var(--SmartThemeBodyColor,rgb(220,220,210));font-size:.88em;font-family:inherit;
+        backdrop-filter:blur(var(--SmartThemeBlurStrength,8px));
         display:flex;flex-direction:column;gap:8px;
         animation:stcSlideUp .25s ease;
     `;
@@ -223,7 +224,8 @@ function showExpiryWarningToast(info) {
         position:fixed;bottom:${document.getElementById('stc-quota-toast') ? '120px' : '16px'};
         left:50%;transform:translateX(-50%);
         z-index:99998;max-width:420px;width:calc(100% - 32px);
-        background:#1e1e2e;border:1px solid ${borderColor}55;
+        background:var(--SmartThemeBlurTintColor,rgba(23,23,23,.95));border:1px solid var(--SmartThemeBorderColor,${borderColor}55);
+        backdrop-filter:blur(var(--SmartThemeBlurStrength,8px));
         border-left:4px solid ${borderColor};border-radius:10px;
         padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.5);
         color:#eee;font-size:.88em;font-family:inherit;
@@ -240,9 +242,9 @@ function showExpiryWarningToast(info) {
         </div>
         <div style="font-size:.85em;color:#ccc;line-height:1.6">${body}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <a href="#" onclick="document.getElementById('stc-expiry-toast').remove();showUserPanel();return false;"
+            <a href="#" class="menu_button" onclick="document.getElementById('stc-expiry-toast').remove();showUserPanel();return false;"
                style="flex:1;padding:8px 14px;border-radius:7px;text-align:center;text-decoration:none;font-size:.84em;
-                      font-weight:600;background:linear-gradient(135deg,#4a90e2,#6c63ff);color:#fff;
+                      font-weight:600;
                       display:flex;align-items:center;justify-content:center;gap:6px">
                 <i class="fa-solid fa-rotate-right"></i> 立即续费
             </a>
@@ -289,8 +291,8 @@ async function showPasswordReminderPopup(info) {
         const header = document.createElement('div');
         header.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:4px';
         header.innerHTML = `
-            <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#4a90e2,#6c63ff);
-                display:flex;align-items:center;justify-content:center;font-size:1.5em;color:#fff">
+            <div style="width:48px;height:48px;border-radius:50%;background:var(--SmartThemeBotMesBlurTintColor,rgba(255,255,255,.08));border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.15));
+                display:flex;align-items:center;justify-content:center;font-size:1.5em;color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor))">
                 <i class="fa-solid fa-key"></i>
             </div>
             <div style="flex:1">
@@ -467,7 +469,7 @@ async function showExpiredPopup() {
 
     overlay.innerHTML = `
         <div style="
-            background:var(--SmartThemeBodyColor2,#16213e);
+            background:var(--SmartThemeBlurTintColor,rgba(23,23,23,.96));
             border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.12));
             border-radius:14px;padding:32px 28px;max-width:420px;width:90%;
             color:var(--SmartThemeBodyColor,#eee);box-shadow:0 12px 40px rgba(0,0,0,.6);
@@ -740,8 +742,10 @@ function injectUserInfo() {
             'bottom:12px', 'left:12px',
             'width:30px', 'height:30px',
             'border-radius:50%',
-            'background:rgba(22,33,62,.9)',
-            'color:rgba(220,220,210,.7)',
+            'background:var(--SmartThemeBlurTintColor,rgba(23,23,23,.92))',
+            'color:var(--SmartThemeBodyColor,rgba(220,220,210,.85))',
+            'border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.15))',
+            'backdrop-filter:blur(var(--SmartThemeBlurStrength,8px))',
             'font-size:14px',
             'display:none',
             'align-items:center', 'justify-content:center',
@@ -1839,10 +1843,12 @@ function injectAdminButton() {
         'align-items:center',
         'justify-content:center',
         'border-radius:50%',
-        'background:#6c63ff',
-        'color:#fff',
+        'background:var(--SmartThemeBlurTintColor,rgba(23,23,23,.92))',
+        'color:var(--SmartThemeBodyColor,rgb(220,220,210))',
+        'border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.2))',
+        'backdrop-filter:blur(var(--SmartThemeBlurStrength,8px))',
         'font-size:18px',
-        'box-shadow:0 2px 12px rgba(108,99,255,.6)',
+        'box-shadow:0 2px 12px var(--SmartThemeShadowColor,rgba(0,0,0,.5))',
         'cursor:grab',
         'user-select:none',
         'z-index:2147483647',
@@ -1885,9 +1891,12 @@ function injectAdminNavLink() {
         // Skip this fallback on mobile; floating admin button is the primary入口.
         if (isMobileViewport()) return;
         btn.style.cssText = `position:fixed;top:0;left:50%;transform:translateX(-50%);
-            background:#6c63ff;color:#fff;padding:6px 20px;border-radius:0 0 10px 10px;
+            background:var(--SmartThemeBlurTintColor,rgba(23,23,23,.95));color:var(--SmartThemeBodyColor,rgb(220,220,210));
+            border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.15));border-top:none;
+            backdrop-filter:blur(var(--SmartThemeBlurStrength,8px));
+            padding:6px 20px;border-radius:0 0 10px 10px;
             cursor:pointer;z-index:2147483647;font-size:14px;
-            display:flex;align-items:center;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,.3);`;
+            display:flex;align-items:center;gap:8px;box-shadow:0 2px 8px var(--SmartThemeShadowColor,rgba(0,0,0,.35));`;
         getStcHost().appendChild(btn);
     }
 }
@@ -2035,7 +2044,7 @@ async function openAdminPanel() {
         const overlay = document.createElement('div');
         overlay.id = 'stc-admin-modal';
         overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2147483647;display:flex;align-items:center;justify-content:center';
-        overlay.innerHTML = `<div style="background:#16213e;border-radius:12px;padding:30px;color:#eee;max-width:400px;text-align:center">
+        overlay.innerHTML = `<div style="background:var(--SmartThemeBlurTintColor,rgba(23,23,23,.96));border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.15));border-radius:12px;padding:30px;color:var(--SmartThemeBodyColor,rgb(220,220,210));max-width:400px;text-align:center">
             <i class="fa-solid fa-triangle-exclamation" style="color:#e74c3c;font-size:2em;margin-bottom:12px;display:block"></i>
             <h3 style="margin:0 0 10px">管理面板加载失败</h3>
             <p style="color:#888;font-size:.9em">${e.message}</p>
