@@ -3,34 +3,35 @@
 > 本文件记录在官方 SillyTavern 基础上进行的二次开发，
 > 以便后续官方版本升级时快速定位和维护这些修改点。
 >
-> **当前上游基线**：SillyTavern **1.19.1**（upstream tag / commit `82b64a45c34facbc98ff4b9f33c067d3ccab6a17`）。
-> **最近同步**：2026-12-06，合并 `upstream/release`（`Merge upstream SillyTavern 1.19.1`）。
+> **当前上游基线**：SillyTavern **1.20.1**（upstream tag / commit `591f1ebe607ef8939317be695b4c6235b98ae4fc`）。
+> **最近同步**：2026-12-23，合并 `upstream/release`（`Merge upstream SillyTavern 1.20.1`）并完成 `src/stc-mod/` 全量安全加固。
 
 ## 架构概述
 
 所有二次开发功能以 **Sidecar Module**（外挂模块）方式实现，集中在 `src/stc-mod/` 目录中。
-对官方核心代码的修改仍集中在 **1 个文件**（`src/server-main.js`）：包含 **6 个 STC-MOD 钩子点**，以及 **1 处静态资源缓存策略调整**。
+对官方核心代码的修改仍集中在少量核心文件（`src/server-main.js`、`src/endpoints/secrets.js`、`public/scripts/secrets.js`）：其中 `src/server-main.js` 包含 **7 个 STC-MOD 钩子点**、**1 处 Cookie 条件配置**，以及 **1 处静态资源缓存策略调整**。
 
 ## 核心文件修改
 
 ### `src/server-main.js`
 
-> **升级排查**：在仓库根目录执行 `rg "\[STC-MOD\]" src/server-main.js` 可列出全部注入点（当前共 **7 个功能标记 / 6 个挂钩 + Cookie 条件配置 + 1 处静态缓存替换**）。
-> 下列行号基于 **SillyTavern 1.19.1 + 当前 MOD** 的 `src/server-main.js`（文件总行数 **538**）；合并上游后行号会漂移，以 `[STC-MOD]` 注释与相邻官方代码锚点为准。
+> **升级排查**：在仓库根目录执行 `rg "\[STC-MOD\]" src/server-main.js` 可列出全部注入点（当前共 **8 处 `[STC-MOD]` 功能标记 / 7 个挂钩 + Cookie 条件配置 + 1 处静态缓存替换**）。
+> 下列行号基于 **SillyTavern 1.20.1 + 当前 MOD** 的 `src/server-main.js`（文件总行数 **548**）；合并上游后行号会漂移，以 `[STC-MOD]` 注释与相邻官方代码锚点为准。
 
 | 钩子编号 | 行号（当前） | 官方锚点（插入位置） | 修改内容 | 目的 |
 |---------|------------|---------------------|---------|------|
-| **A** | **68–76** | `import { UPLOADS_DIRECTORY } from './constants.js';` 之后、`// Routers` 之前 | 动态 `import('./stc-mod/index.js')` → `stcMod` | 加载 Sidecar 模块 |
-| **G** | **166–169** | `app.use(accessLoggerMiddleware());` 之后、会话配置之前 | `stcMod.configureTrustProxy(app)` | 反代：`deployment.trustProxy` → Express `trust proxy`（须在 session/CSRF 之前） |
-| **B** | **209–214** | `csrfSync` 的 `skipCsrfProtection` 回调内 | `stcMod.shouldSkipCsrf(req)` 与官方 `proxyBypass` 取 OR | STC 公开 API 的最小 CSRF 豁免 |
-| **C** | **238–239** | CSRF 中间件注册完毕之后、`app.get('/', ...)` **之前** | `stcMod.setupPublicRoutes(app)` | 欢迎页 / 登录页 / 注册页等路由覆盖 |
+| **A** | **69–77** | `import { UPLOADS_DIRECTORY } from './constants.js';` 之后、`// Routers` 之前 | 动态 `import('./stc-mod/index.js')` → `stcMod` | 加载 Sidecar 模块 |
+| **G** | **168–171** | `app.use(accessLoggerMiddleware());` 之后、会话配置之前 | `stcMod.configureTrustProxy(app)` | 反代：`deployment.trustProxy` → Express `trust proxy`（须在 session/CSRF 之前） |
+| **B** | **211–214** | `csrfSync` 的 `skipCsrfProtection` 回调内 | `return stcMod?.shouldSkipCsrf?.(req) ?? false;` | STC 未登录公开 API 及心跳的最小 CSRF 豁免（上游 1.20.1 已移除 `proxyBypass`） |
+| **C** | **238–239** | CSRF 中间件注册完毕之后、`app.get('/', ...)` **之前** | `stcMod.setupPublicRoutes(app)` | 欢迎页 / 登录页 / 注册页等路由覆盖与存储配额拦截 |
 | **F** | **271–283** | 官方 `webpackMiddleware` / `userCssMiddleware` 之后的静态资源中间件 | 为 `public/` 静态资源增加 `maxAge` / `Cache-Control` | 降低 VPS 重复下载 JS/CSS |
 | **D** | **288–289** | `app.use('/api/users', usersPublicRouter)` 之后、`requireLoginMiddleware` **之前** | `stcMod.setupPublicApi(app)` | 无需登录的 STC 公开 API |
-| **E** | **324–325** | `setupPrivateEndpoints(app)` 之后 | `stcMod.setupPrivateRoutes(app)` | 需登录的 STC 私有 API |
+| **H** | **294–297** | `app.use(requireLoginMiddleware);` 之后、`setupPrivateEndpoints(app)` **之前** | `app.use(stcMod.expirationCheckMiddleware)` | 全局账号过期拦截，防止过期用户绕过限制直接调用官方核心 API |
+| **E** | **330–331** | `setupPrivateEndpoints(app)` 之后 | `stcMod.setupPrivateRoutes(app)` | 需登录的 STC 私有 API |
 
 #### `src/server-main.js` 注入代码全文（便于 diff / 合并上游）
 
-**钩子 A — 第 68–76 行**
+**钩子 A — 第 69–77 行**
 
 ```javascript
 // [STC-MOD] SillyTavernchat sidecar module loader
@@ -44,7 +45,7 @@ try {
 }
 ```
 
-**钩子 G — 第 166–169 行**（⚠ 必须在 `cookieSession` 之前）
+**钩子 G — 第 168–171 行**（⚠ 必须在 `cookieSession` 之前）
 
 ```javascript
 // [STC-MOD] Trust reverse proxy before session / CSRF (see deployment.trustProxy in config.yaml)
@@ -55,7 +56,7 @@ if (stcMod?.configureTrustProxy) {
 
 Sidecar 实现：`src/stc-mod/middleware/trust-proxy.js`；配置项：`config.yaml` → `deployment.trustProxy`。该值必须按实际网络拓扑显式配置，默认 `false`；不会再基于环境变量或请求头自动探测。
 
-**同时替换 cookieSession 配置（第 171–184 行）**：
+**同时替换 cookieSession 配置（第 173–186 行）**：
 
 ```javascript
 const stcCookieSessionOptions = {
@@ -73,24 +74,25 @@ app.use(cookieSession(stcCookieSessionOptions));
 
 仅在 Sidecar 已启用可信反代时设置 `secure: 'auto'`，避免本地明文 HTTP 会话 Cookie 被浏览器丢弃。
 
-**钩子 B — 第 203–205 行**（在 `skipCsrfProtection` 回调内）
+**钩子 B — 第 211–214 行**（在 `csrfSync` 配置对象内）
 
 ```javascript
+        skipCsrfProtection: (req) => {
             // [STC-MOD] Custom CSRF exemption
-            const stcBypass = stcMod?.shouldSkipCsrf?.(req) ?? false;
-            return proxyBypass || stcBypass;
+            return stcMod?.shouldSkipCsrf?.(req) ?? false;
+        },
 ```
 
-（原官方代码为 `return proxyBypass;`，需改为 `return proxyBypass || stcBypass;`。）
+（上游 1.20.1 已移除原 `proxyBypass`，此处仅保留 STC-MOD 最小白名单豁免。）
 
-**钩子 C — 第 230–231 行**
+**钩子 C — 第 238–239 行**
 
 ```javascript
 // [STC-MOD] Public routes and page overrides (must be BEFORE official / and /login routes)
 if (stcMod?.setupPublicRoutes) await stcMod.setupPublicRoutes(app);
 ```
 
-**改动 F — 第 263–275 行**（替换官方空配置的 `express.static`）
+**改动 F — 第 271–283 行**（替换官方空配置的 `express.static`）
 
 ```javascript
 app.use(express.static(path.join(serverDirectory, 'public'), {
@@ -108,14 +110,23 @@ app.use(express.static(path.join(serverDirectory, 'public'), {
 }));
 ```
 
-**钩子 D — 第 280–281 行**
+**钩子 D — 第 288–289 行**
 
 ```javascript
 // [STC-MOD] Additional public API routes (no auth required)
 if (stcMod?.setupPublicApi) await stcMod.setupPublicApi(app);
 ```
 
-**钩子 E — 第 316–317 行**
+**钩子 H — 第 294–297 行**（⚠ 必须在 `requireLoginMiddleware` 之后、`setupPrivateEndpoints` 之前）
+
+```javascript
+// [STC-MOD] Enforce account expiration across all authenticated APIs
+if (stcMod?.expirationCheckMiddleware) {
+    app.use(stcMod.expirationCheckMiddleware);
+}
+```
+
+**钩子 E — 第 330–331 行**
 
 ```javascript
 // [STC-MOD] Private routes (requires authentication)
@@ -127,7 +138,7 @@ if (stcMod?.setupPrivateRoutes) await stcMod.setupPrivateRoutes(app);
 1. `rg "\[STC-MOD\]" src/server-main.js` — 若为空则整段按上表重新插入。  
 2. 先恢复 **钩子 A**（后续钩子依赖 `stcMod`）。  
 3. 在 **`cookieSession` 前** 插入 **钩子 G**（易漏，且不宜放到 `setupPublicRoutes` 里）。  
-4. 恢复 **B → C → F → D → E**（C 仍在 `app.get('/')` 之前）。  
+4. 恢复 **B → C → F → D → H → E**（C 仍在 `app.get('/')` 之前；H 紧跟 `requireLoginMiddleware` 之后）。  
 5. 启动后确认日志：`[STC-MOD] SillyTavernchat module loaded.`；若启用反代则另有 `Express trust proxy enabled:`。
 
 > ⚠ **升级注意**：钩子 C 的位置至关重要——必须插入在 `app.get('/', ...)` **之前**，而非仅在 `app.get('/login', ...)` 之前。若顺序错误，未登录用户访问 `/` 时会被官方路由直接跳转到 `/login`，欢迎页永远不会显示。
@@ -156,19 +167,19 @@ if (stcMod?.setupPrivateRoutes) await stcMod.setupPrivateRoutes(app);
 ### 具体代码差异
 
 #### `src/endpoints/secrets.js` 后端接口注入
-在核心逻辑中引入 STC-MOD API 密钥保险箱（`src/stc-mod/services/privacy-vault.js`）的方法；以下位置基于 1.19.1 合并结果：
-- **`writeSecret`（约第 324–335 行）**：写入 API key 前拦截检测；状态合规时加密 `value` 后落盘，要求启用保险箱但尚未启用时抛出 `VaultRequiredError`。
-- **`readSecret`（约第 415–432 行）**：检测密文并通过保险箱解密；锁定时抛出 `VaultLockedError`。
-- **`getSecretState`（约第 514–529 行）**：加密 Key 在前端显示为 `*******`，并带 `encrypted: true` 标识，绝不返回密文负载。
+在核心逻辑中引入 STC-MOD API 密钥保险箱（`src/stc-mod/services/privacy-vault.js`）的方法；以下位置基于 1.20.1 合并结果：
+- **`writeSecret`（约第 340–353 行）**：兼容上游 1.20.1 新增的 `{ activate = true }` 选项；写入 API key 前拦截检测，状态合规时加密 `value` 后落盘，要求启用保险箱但尚未启用时抛出 `VaultRequiredError`。
+- **`readSecret`（约第 420–450 行）**：检测密文并通过保险箱解密；锁定时抛出 `VaultLockedError`。
+- **`getSecretState`（约第 518–548 行）**：加密 Key 在前端显示为 `*******`，并带 `encrypted: true` 标识，绝不返回密文负载。
 - **`enableVault` / `resetVaultAndClearEncryptedKeys`**：由私有保险箱路由调用，分别用于批量加密已有 key，以及在确认不可恢复时清除保险箱与加密条目。
-- **`/write`、`/read`、`/view`、`/find`（约第 682–792 行）**：捕获保险箱异常并通过 `sendVaultError` 返回 423 Locked 或 428 Precondition Required，同时保留上游 1.19.0 的路由校验与错误处理。
+- **`/write`、`/read`、`/view`、`/find`（约第 701–811 行）**：捕获保险箱异常并通过 `sendVaultError` 返回 423 Locked 或 428 Precondition Required，同时保留上游路由校验与错误处理。
 
 #### `public/scripts/secrets.js` 前端拦截注入
-在前端增加相关的交互和校验代码（以下位置基于 1.19.1 合并结果）：
-- **API 密钥保险箱模块（第 341–530 行）**：`STC-MOD` 代码块包含 `readSecretVaultStatus`、`askVaultPassphrase`、`enableSecretVault`、`unlockSecretVault`、`ensureSecretVaultReadyForWrite`、`retrySecretWriteAfterVaultAction`、`maybeOfferVaultMigration`。
-- **`writeSecret` 拦截（第 541 行起）**：调用 `/api/secrets/write` 前执行 `ensureSecretVaultReadyForWrite()`；收到保险箱错误后以 `retrySecretWriteAfterVaultAction()` 引导用户。
-- **`readSecretState`（第 613 行起）**：成功加载秘密状态后调用 `maybeOfferVaultMigration()`。
-- **`initSecrets`（第 1375 行起）**：进入界面时读取保险箱状态；锁定状态显示 toast。
+在前端增加相关的交互和校验代码（以下位置基于 1.20.1 合并结果）：
+- **API 密钥保险箱模块（第 352–541 行）**：`STC-MOD` 代码块包含 `readSecretVaultStatus`、`askVaultPassphrase`、`enableSecretVault`、`unlockSecretVault`、`ensureSecretVaultReadyForWrite`、`retrySecretWriteAfterVaultAction`、`maybeOfferVaultMigration`。
+- **`writeSecret` 拦截（第 577 行起）**：调用 `/api/secrets/write` 前执行 `ensureSecretVaultReadyForWrite()`；收到保险箱错误后以 `retrySecretWriteAfterVaultAction()` 引导用户。
+- **`readSecretState`（第 649 行起）**：成功加载秘密状态后调用 `maybeOfferVaultMigration()`。
+- **`initSecrets`（第 1421 行起）**：进入界面时读取保险箱状态；锁定状态显示 toast。
 
 #### `public/scripts/extensions/third-party/stc-admin-panel/index.js` 悬浮用户面板集成
 
@@ -312,7 +323,8 @@ app.use(express.static(path.join(serverDirectory, 'public'), {
 | `requireLoginMiddleware` | `index.js` 注册 | 鉴权：登录用户才可访问私有路由 |
 | `getAllUserHandles` | `user-extend.js`、`scheduled-tasks.js` | 获取所有用户 handle 列表 |
 | `getUserDirectories` | `user-extend.js` | 获取用户数据目录路径（用于清理数据） |
-| `toKey` | `user-extend.js` | 将 handle 转换为 node-persist 存储 key |
+| `toKey` | `user-extend.js`、`oauth.js`、`register.js`、`set-password.js` | 将 handle 转换为 node-persist 存储 key |
+| `getAccountVersion` | `oauth.js`、`set-password.js` | 生成账户会话版本号（与官方登录校验保持一致） |
 | `getPasswordSalt` | `register-helper.js` | 生成密码盐 |
 | `getPasswordHash` | `register-helper.js` | 生成密码哈希 |
 | `ensurePublicDirectoriesExist` | `register-helper.js` | 确保用户公共目录存在 |
@@ -322,13 +334,14 @@ app.use(express.static(path.join(serverDirectory, 'public'), {
 
 ```
 src/stc-mod/
-├── index.js                         # 模块入口（5个导出函数）
-├── config.js                        # 配置系统（读写 config.yaml）
+├── index.js                         # 模块入口（6个导出项：含全局过期中间件）
+├── config.js                        # 配置系统（读写 config.yaml，防原型污染）
 ├── user-metadata.js                 # 扩展用户数据存储
 ├── middleware/
-│   ├── csrf-exemption.js            # CSRF 豁免规则
+│   ├── csrf-exemption.js            # CSRF 最小豁免规则
 │   ├── trust-proxy.js               # 反代 trust proxy 配置
-│   └── expiration-check.js          # 用户过期检查中间件
+│   ├── storage-enforce.js           # 存储配额写入拦截中间件
+│   └── expiration-check.js          # 全局用户过期检查中间件
 ├── routes/
 │   ├── public/
 │   │   ├── register.js              # 用户注册
@@ -532,6 +545,26 @@ enableDownloadableTokenizers: false
 | POST | `/api/stc/privacy-vault/lock` | 立即锁定保险箱 |
 | POST | `/api/stc/privacy-vault/reset` | 重置保险箱（忘记密码时使用；需 `{confirm:"RESET"}`，会清空已加密密钥） |
 
+## 安全加固记录（2026-12-23）
+
+针对 `src/stc-mod/` 的静态安全审计结果，已完成以下全量加固（不影响现有功能）：
+
+1. **OAuth 注册与回调认证加固（`routes/public/oauth.js`、`public/register.html`）**：
+   - `POST /api/stc/oauth/complete-registration` 改为强制校验服务端颁发的一次性随机令牌（`pendingOAuthRegistrations`，10 分钟过期），完全忽略客户端伪造的身份字段；校验对应 provider 已启用且未重复绑定。
+   - 回调校验 `state` 与 `provider` 一致；已有用户登录校验账号存在、未被禁用、未过期并同步写入 `req.session.version`；回调 URL 改用受 `trust proxy` 控制的 `req.protocol` / `req.get('host')`。
+2. **未登录续费与永久账号保护（`routes/public/register.js`、`user-metadata.js`、`routes/private/user-extend.js`）**：
+   - `POST /api/stc/users/renew-expired` 强制校验目标用户存在、非管理员且确已过期；`extendExpiration` 禁止限时激活码将永久账号（`expiresAt === 0`）降级。
+3. **全局过期拦截（`index.js`、`server-main.js`、`middleware/expiration-check.js`）**：
+   - 在 `requireLoginMiddleware` 之后全局挂载 `expirationCheckMiddleware`（放行 `/api/users/logout`），封堵过期用户直接访问官方核心 API 的绕过路径。
+4. **CSRF 防护收紧（`middleware/csrf-exemption.js`、`public/public-characters.html`）**：
+   - 移除论坛、公共角色卡、签到、续费、存储码等登录后写操作的 CSRF 豁免，并为 `public-characters.html` 全部写请求补齐 `x-csrf-token` 头。
+5. **XSS 防护（`public/login.html`、`public/forum.html`、`routes/private/forum.js`、`services/email-service.js`）**：
+   - 修复登录页过期参数 `handle` 反射型 XSS；对论坛富文本实施服务端 + 前端双端 HTML 安全消毒；对邮件模板中的 `userName` 做 HTML 转义。
+6. **文件上传与路径穿越防护（`routes/private/forum.js`、`routes/private/public-characters.js`、`middleware/storage-enforce.js`）**：
+   - 论坛图片上传实行 `png/jpg/gif/webp` MIME 白名单 + 二进制魔数校验，禁止 SVG 上传；图片与角色卡文件读取/评论删除增加文件名/ID 校验、目录边界校验与 `X-Content-Type-Options: nosniff`；公共角色卡导入纳入存储配额拦截。
+7. **防爆破、防竞态与防原型污染（`config.js`、`user-metadata.js`、`routes/public/register.js`、`routes/private/*`）**：
+   - 邮箱验证码增加同邮箱冷却、同 IP 限流与错误次数上限；注册与 OAuth 消费邀请码增加并发锁；`config.js`/`user-metadata.js` 拦截 `__proto__`/`constructor`/`prototype`；管理接口统一校验 `provider` 白名单及用户 `handle` 合法性。
+
 ## 升级指南
 
 当官方 SillyTavern 发布新版本时：
@@ -539,11 +572,12 @@ enableDownloadableTokenizers: false
 ### 必须操作
 
 1. **拉取官方更新**：正常合并/覆盖官方代码
-2. **恢复 `src/server-main.js` 全部 STC 注入点**（6 钩子 + 改动 F）：
-   - 运行 `rg "\[STC-MOD\]" src/server-main.js`，当前应有 **7 行**注释标记
+2. **恢复 `src/server-main.js` 全部 STC 注入点**（7 钩子 + 改动 F）：
+   - 运行 `rg "\[STC-MOD\]" src/server-main.js`，当前应有 **8 行**注释/标记
    - 若被上游覆盖，按上文 **「`src/server-main.js` 注入代码全文」** 与行号表逐一插回
    - **特别注意钩子 G**：必须在 `app.use(cookieSession(` **之前**，不可挪到 `setupPublicRoutes`
    - **特别注意钩子 C**：必须在 `app.get('/', ...)` 之前，不能只放在 `/login` 之前
+   - **特别注意钩子 H**：必须在 `app.use(requireLoginMiddleware)` 之后、`setupPrivateEndpoints(app)` 之前
 
 3. **恢复静态资源缓存策略**：
    - 检查 `app.use(express.static(path.join(serverDirectory, 'public'), ...))`
