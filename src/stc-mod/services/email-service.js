@@ -113,16 +113,27 @@ export async function sendEmail(to, subject, text, html = null) {
     }
 }
 
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 export async function sendVerificationCode(to, code, userName) {
+    const safeName = escapeHtml(userName);
+    const safeCode = escapeHtml(code);
     const subject = 'SillyTavern - 注册验证码';
     const text = `尊敬的 ${userName}，\n\n您的验证码是：${code}\n\n此验证码将在 5 分钟内有效。\n\nSillyTavern 团队`;
     const html = `
 <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif">
   <div style="background:#4a90e2;color:#fff;padding:20px;text-align:center;border-radius:5px 5px 0 0"><h1>SillyTavern 注册验证</h1></div>
   <div style="background:#f9f9f9;padding:30px;border:1px solid #ddd;border-top:none">
-    <p>尊敬的 <strong>${userName}</strong>，</p>
+    <p>尊敬的 <strong>${safeName}</strong>，</p>
     <p>您的验证码是：</p>
-    <div style="background:#fff;border:2px dashed #4a90e2;padding:20px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:5px;margin:20px 0;color:#4a90e2">${code}</div>
+    <div style="background:#fff;border:2px dashed #4a90e2;padding:20px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:5px;margin:20px 0;color:#4a90e2">${safeCode}</div>
     <p>此验证码将在 <strong>5 分钟</strong>内有效。</p>
   </div>
   <div style="background:#f0f0f0;padding:15px;text-align:center;font-size:12px;color:#666;border-radius:0 0 5px 5px">系统自动发送，请勿回复。</div>
@@ -131,15 +142,17 @@ export async function sendVerificationCode(to, code, userName) {
 }
 
 export async function sendPasswordRecoveryCode(to, code, userName) {
+    const safeName = escapeHtml(userName);
+    const safeCode = escapeHtml(code);
     const subject = 'SillyTavern - 密码找回';
     const text = `尊敬的 ${userName}，\n\n您的密码恢复码是：${code}\n\n此恢复码将在 5 分钟内有效。\n\nSillyTavern 团队`;
     const html = `
 <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif">
   <div style="background:#e74c3c;color:#fff;padding:20px;text-align:center;border-radius:5px 5px 0 0"><h1>密码找回请求</h1></div>
   <div style="background:#f9f9f9;padding:30px;border:1px solid #ddd;border-top:none">
-    <p>尊敬的 <strong>${userName}</strong>，</p>
+    <p>尊敬的 <strong>${safeName}</strong>，</p>
     <p>您的密码恢复码是：</p>
-    <div style="background:#fff;border:2px dashed #e74c3c;padding:20px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:5px;margin:20px 0;color:#e74c3c">${code}</div>
+    <div style="background:#fff;border:2px dashed #e74c3c;padding:20px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:5px;margin:20px 0;color:#e74c3c">${safeCode}</div>
     <p>此恢复码将在 <strong>5 分钟</strong>内有效。</p>
     <div style="background:#fff3cd;border-left:4px solid #ffc107;padding:15px;margin:15px 0"><strong>安全提醒：</strong>如非本人操作，请立即联系管理员。</div>
   </div>

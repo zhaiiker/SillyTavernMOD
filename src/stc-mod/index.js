@@ -48,6 +48,12 @@ export function shouldSkipCsrf(req) {
 }
 
 /**
+ * Global expiration check middleware - called from server-main.js after requireLoginMiddleware
+ * Ensures expired users cannot bypass expiration by calling official APIs directly.
+ */
+export { expirationCheckMiddleware };
+
+/**
  * Hook B: Setup public routes and page overrides.
  * Called BEFORE the official login page route, so our routes take priority.
  * @param {import('express').Express} app

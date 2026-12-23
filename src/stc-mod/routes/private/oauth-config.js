@@ -16,10 +16,14 @@ router.get('/config', requireAdminMiddleware, (req, res) => {
     res.json(config);
 });
 
+const ALLOWED_OAUTH_PROVIDERS = new Set(['github', 'discord', 'linuxdo']);
+
 router.post('/config', requireAdminMiddleware, (req, res) => {
     try {
         const { provider, enabled, clientId, clientSecret, callbackUrl, authUrl, tokenUrl, userInfoUrl } = req.body;
-        if (!provider) return res.status(400).json({ error: '缺少 provider 参数' });
+        if (!provider || !ALLOWED_OAUTH_PROVIDERS.has(String(provider))) {
+            return res.status(400).json({ error: '无效的 provider 参数' });
+        }
 
         if (enabled !== undefined) setStcConfig(`oauth.${provider}.enabled`, !!enabled);
         if (clientId !== undefined) setStcConfig(`oauth.${provider}.clientId`, clientId);

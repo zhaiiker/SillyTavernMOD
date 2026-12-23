@@ -52,8 +52,14 @@ router.get('/all-users', requireAdminMiddleware, (req, res) => {
 router.post('/set-limit', requireAdminMiddleware, (req, res) => {
     try {
         const { handle, limitMiB } = req.body;
-        if (!handle) return res.status(400).json({ error: '缺少用户标识' });
-        setUserMeta(handle, { storageLimitMiB: parseInt(limitMiB) || 500 });
+        if (!handle || typeof handle !== 'string' || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(handle)) {
+            return res.status(400).json({ error: '无效的用户标识' });
+        }
+        const parsedLimit = parseInt(limitMiB, 10);
+        if (Number.isNaN(parsedLimit) || parsedLimit < 0) {
+            return res.status(400).json({ error: '存储上限必须为非负整数' });
+        }
+        setUserMeta(handle, { storageLimitMiB: parsedLimit || 500 });
         res.json({ success: true });
     } catch (error) {
         res.status(500).json({ error: error.message });

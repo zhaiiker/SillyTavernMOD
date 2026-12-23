@@ -45,6 +45,12 @@ async function acquireUserDeletionLock(handle) {
     };
 }
 
+const SAFE_HANDLE_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
+
+function isValidHandle(handle) {
+    return typeof handle === 'string' && SAFE_HANDLE_RE.test(handle);
+}
+
 /**
  * Delete a single user with all their data (registry + files + metadata).
  * Wrapped with a lock to prevent concurrent deletion of the same user.
@@ -52,8 +58,12 @@ async function acquireUserDeletionLock(handle) {
  * @returns {Promise<{success: boolean, error: string}>}
  */
 async function deleteUserWithLock(handle) {
-    if (!handle || handle === 'default-user') {
+    if (!isValidHandle(handle) || handle === 'default-user') {
         return { success: false, error: 'Invalid or protected handle' };
+    }
+    const existing = await storage.getItem(toKey(handle));
+    if (!existing) {
+        return { success: false, error: 'User not found' };
     }
     
     const release = await acquireUserDeletionLock(handle);
@@ -112,10 +122,14 @@ router.post('/renew', (req, res) => {
         const validation = invitationService.validateInvitationCode(inviteCode);
         if (!validation.valid) return res.status(400).json({ error: validation.reason });
 
+        const currentMeta = getUserMeta(handle);
+        if (currentMeta?.expiresAt === 0 && validation.invitation?.durationType !== 'permanent') {
+            return res.status(400).json({ error: '您的账户已是永久有效，无需使用限时激活码续费' });
+        }
+
         const useResult = invitationService.useInvitationCode(inviteCode, handle);
         if (!useResult.success) return res.status(400).json({ error: '邀请码使用失败' });
 
-        setUserMeta(handle, { expiresAt: useResult.expiresAt ?? 0 });
         res.json({ success: true, expiresAt: useResult.expiresAt ?? 0 });
     } catch (error) {
         res.status(500).json({ error: error.message });
@@ -416,8 +430,10 @@ router.post('/warn-inactive', requireAdminMiddleware, async (req, res) => {
 router.post('/reset-user', requireAdminMiddleware, async (req, res) => {
     try {
         const { handle } = req.body;
-        if (!handle) return res.status(400).json({ error: '缺少用户名' });
+        if (!isValidHandle(handle)) return res.status(400).json({ error: '无效的用户名' });
         if (handle === 'default-user') return res.status(400).json({ error: '不能重置默认用户' });
+        const existing = await storage.getItem(toKey(handle));
+        if (!existing) return res.status(404).json({ error: '用户不存在' });
 
         const dirs = getUserDirectories(handle);
 

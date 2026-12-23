@@ -156,6 +156,15 @@ router.post('/share', (req, res) => {
     })();
 });
 
+const SAFE_CHAR_ID_RE = /^[a-zA-Z0-9-]{1,64}$/;
+
+function isPathWithinDir(baseDir, targetPath) {
+    const resolvedBase = path.resolve(baseDir);
+    const resolvedTarget = path.resolve(targetPath);
+    const rel = path.relative(resolvedBase, resolvedTarget);
+    return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
 /* ── Serve avatar (serves the stored PNG/JSON file as an image) ── */
 
 router.get('/avatar/:id', (req, res) => {
@@ -163,14 +172,16 @@ router.get('/avatar/:id', (req, res) => {
     const entry = index.find(c => c.id === req.params.id && !c.deleted);
     if (!entry || !entry.avatar) return res.sendStatus(404);
 
-    const filePath = path.resolve(getFilesDir(), entry.avatar);
-    if (!fs.existsSync(filePath)) return res.sendStatus(404);
+    const filesDir = getFilesDir();
+    const filePath = path.resolve(filesDir, entry.avatar);
+    if (!isPathWithinDir(filesDir, filePath) || !fs.existsSync(filePath)) return res.sendStatus(404);
 
     const ext = (entry.ext || '').toLowerCase();
     const contentTypeMap = /** @type {Record<string,string>} */ ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' });
     const contentType = contentTypeMap[ext] || 'application/octet-stream';
 
     res.setHeader('Content-Type', contentType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'public, max-age=31536000');
     res.sendFile(filePath);
 });
@@ -184,8 +195,9 @@ router.post('/import/:id', (req, res) => {
             const entry = index.find(c => c.id === req.params.id && !c.deleted);
             if (!entry) return res.status(404).json({ error: '角色卡不存在' });
 
-            const filePath = path.resolve(getFilesDir(), entry.avatar || '');
-            if (!entry.avatar || !fs.existsSync(filePath)) {
+            const filesDir = getFilesDir();
+            const filePath = path.resolve(filesDir, entry.avatar || '');
+            if (!entry.avatar || !isPathWithinDir(filesDir, filePath) || !fs.existsSync(filePath)) {
                 return res.status(404).json({ error: '角色卡文件不存在' });
             }
 
@@ -286,9 +298,18 @@ router.post('/delete/:id', express.json(), (req, res) => {
 /* ── Comments ── */
 
 /** @param {string} charId */
+function getSafeCommentsPath(charId) {
+    if (!SAFE_CHAR_ID_RE.test(String(charId || ''))) return null;
+    const commentsDir = getCommentsDir();
+    const filePath = path.resolve(commentsDir, `${charId}.json`);
+    if (!isPathWithinDir(commentsDir, filePath)) return null;
+    return filePath;
+}
+
+/** @param {string} charId */
 function loadComments(charId) {
-    const f = path.join(getCommentsDir(), `${charId}.json`);
-    if (!fs.existsSync(f)) return [];
+    const f = getSafeCommentsPath(charId);
+    if (!f || !fs.existsSync(f)) return [];
     try {
         return JSON.parse(fs.readFileSync(f, 'utf8'));
     } catch {
@@ -298,7 +319,9 @@ function loadComments(charId) {
 
 /** @param {string} charId @param {any[]} data */
 function saveComments(charId, data) {
-    fs.writeFileSync(path.join(getCommentsDir(), `${charId}.json`), JSON.stringify(data, null, 2), 'utf8');
+    const f = getSafeCommentsPath(charId);
+    if (!f) throw new Error('无效的角色卡标识');
+    fs.writeFileSync(f, JSON.stringify(data, null, 2), 'utf8');
 }
 
 /** @param {any[]} flat */
@@ -341,6 +364,8 @@ router.post('/:id/comments', express.json(), (req, res) => {
 });
 
 router.delete('/:id/comments/:commentId', (req, res) => {
+    const index = loadCharIndex();
+    if (!index.find(c => c.id === req.params.id && !c.deleted)) return res.status(404).json({ error: '角色卡不存在' });
     const comments = loadComments(req.params.id);
     const idx = comments.findIndex(c => c.id === req.params.commentId);
     if (idx < 0) return res.status(404).json({ error: '评论不存在' });

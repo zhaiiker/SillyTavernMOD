@@ -290,6 +290,11 @@ if (stcMod?.setupPublicApi) await stcMod.setupPublicApi(app);
 
 // Everything below this line requires authentication
 app.use(requireLoginMiddleware);
+
+// [STC-MOD] Enforce account expiration across all authenticated APIs
+if (stcMod?.expirationCheckMiddleware) {
+    app.use(stcMod.expirationCheckMiddleware);
+}
 app.post('/api/ping', (request, response) => {
     if (request.query.extend && request.session) {
         request.session.touch = Date.now();

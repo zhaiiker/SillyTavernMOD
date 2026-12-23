@@ -36,12 +36,15 @@ function loadFullConfig() {
  * @param {*} defaultValue Default value if key not found
  * @returns {*}
  */
+const FORBIDDEN_CONFIG_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 export function getStcConfig(key, defaultValue = undefined) {
     const config = loadFullConfig();
-    const parts = key.split('.');
+    const parts = String(key).split('.');
     let current = config;
     for (const part of parts) {
-        if (current == null || typeof current !== 'object') return defaultValue;
+        if (FORBIDDEN_CONFIG_KEYS.has(part)) return defaultValue;
+        if (current == null || typeof current !== 'object' || !Object.hasOwn(current, part)) return defaultValue;
         current = current[part];
     }
     return current !== undefined ? current : defaultValue;
@@ -54,7 +57,10 @@ export function getStcConfig(key, defaultValue = undefined) {
  */
 export function setStcConfig(key, value) {
     const config = loadFullConfig();
-    const parts = key.split('.');
+    const parts = String(key).split('.');
+    if (parts.some(p => !p || FORBIDDEN_CONFIG_KEYS.has(p))) {
+        throw new Error(`Invalid config key path: ${key}`);
+    }
     let current = config;
     for (let i = 0; i < parts.length - 1; i++) {
         if (current[parts[i]] == null || typeof current[parts[i]] !== 'object') {

@@ -60,17 +60,87 @@ router.get('/posts/:id', (req, res) => {
     res.json(post);
 });
 
+const ALLOWED_IMAGE_MIMES = new Map([
+    ['image/png', 'png'],
+    ['image/jpeg', 'jpg'],
+    ['image/jpg', 'jpg'],
+    ['image/gif', 'gif'],
+    ['image/webp', 'webp'],
+]);
+
+const SAFE_IMAGE_FILENAME_RE = /^[a-f0-9-]{8,64}\.(png|jpg|gif|webp)$/i;
+
+/**
+ * 校验图片二进制魔数，防止伪造 MIME 上传恶意文件
+ * @param {Buffer} buf
+ * @param {string} ext
+ */
+function hasValidImageSignature(buf, ext) {
+    if (!Buffer.isBuffer(buf) || buf.length < 12) return false;
+    switch (ext) {
+        case 'png':
+            return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47;
+        case 'jpg':
+            return buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF;
+        case 'gif':
+            return buf.subarray(0, 6).toString('ascii') === 'GIF87a' || buf.subarray(0, 6).toString('ascii') === 'GIF89a';
+        case 'webp':
+            return buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP';
+        default:
+            return false;
+    }
+}
+
+/**
+ * 服务端消毒论坛富文本 HTML，保留正常排版与图片标签，移除脚本、事件处理器与危险协议
+ * @param {string} html
+ */
+function sanitizeForumHtml(html) {
+    let clean = String(html || '');
+    // 移除成对的危险标签及其内容
+    clean = clean.replace(/<\s*(script|iframe|object|embed|svg|math|style|form|textarea|title|noscript)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
+    // 移除自闭合或残缺的危险标签
+    clean = clean.replace(/<\s*\/?\s*(script|iframe|object|embed|svg|math|style|form|input|button|select|option|link|meta|base|frame|frameset|applet)[^>]*>/gi, '');
+    // 移除所有 on* 内联事件属性（如 onclick / onerror / onload）
+    clean = clean.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    // 移除 srcdoc 属性
+    clean = clean.replace(/\s+srcdoc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    // 过滤 href/src 中的危险协议（javascript:, vbscript:, data:text/html, data:image/svg 等）
+    clean = clean.replace(/\s+(href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi, (match, attr, q1, q2, q3) => {
+        const rawUrl = (q1 ?? q2 ?? q3 ?? '').trim();
+        const normalized = rawUrl.replace(/[\u0000-\u0020]+/g, '').toLowerCase();
+        const isSafeHttp = normalized.startsWith('http://') || normalized.startsWith('https://') || normalized.startsWith('/');
+        const isSafeMail = attr.toLowerCase() === 'href' && normalized.startsWith('mailto:');
+        const isSafeDataImg = attr.toLowerCase() === 'src' && /^data:image\/(png|jpeg|jpg|gif|webp);base64,/i.test(normalized);
+        if (isSafeHttp || isSafeMail || isSafeDataImg) {
+            return ` ${attr}="${rawUrl.replace(/"/g, '&quot;')}"`;
+        }
+        return '';
+    });
+    return clean;
+}
+
+function isPathWithinDir(baseDir, targetPath) {
+    const resolvedBase = path.resolve(baseDir);
+    const resolvedTarget = path.resolve(targetPath);
+    const rel = path.relative(resolvedBase, resolvedTarget);
+    return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
 // Create post
 router.post('/posts', (req, res) => {
     try {
         const { title, content, category, tags } = req.body;
         if (!title || !content) return res.status(400).json({ error: '标题和内容不能为空' });
+        const safeContent = sanitizeForumHtml(content);
+        if (!safeContent.trim()) return res.status(400).json({ error: '内容无效' });
         const posts = loadPosts();
         const post = {
             id: crypto.randomUUID(),
-            title, content,
+            title: String(title).trim().slice(0, 200),
+            content: safeContent,
             category: category || 'general',
-            tags: Array.isArray(tags) ? tags : [],
+            tags: Array.isArray(tags) ? tags.map(t => String(t).trim()).filter(Boolean).slice(0, 20) : [],
             author: req.user.profile.handle,
             authorName: req.user.profile.name,
             createdAt: Date.now(),
@@ -195,19 +265,33 @@ router.post('/posts/:id/comments/:commentId/reply', (req, res) => {
     }
 });
 
-// Image upload for forum (base64 JSON, avoids multer/CSRF issues)
-router.post('/upload-image', express.json({ limit: '10mb' }), (req, res) => {
+// Image upload for forum (base64 JSON, strict MIME & magic bytes whitelist)
+router.post('/upload-image', express.json({ limit: '12mb' }), (req, res) => {
     try {
         const { image } = req.body;
-        if (!image || !image.startsWith('data:image/')) {
+        if (!image || typeof image !== 'string' || !image.startsWith('data:image/')) {
             return res.status(400).json({ error: '无效的图片数据' });
         }
-        const [header, b64data] = image.split(',');
-        const mimeMatch = header.match(/data:([^;]+)/);
-        const mime = mimeMatch?.[1] || 'image/png';
-        const ext = mime.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
+        const commaIdx = image.indexOf(',');
+        if (commaIdx === -1) {
+            return res.status(400).json({ error: '无效的图片数据格式' });
+        }
+        const header = image.slice(0, commaIdx);
+        const b64data = image.slice(commaIdx + 1);
+        const mimeMatch = header.match(/^data:(image\/[a-z0-9.+-]+);base64$/i);
+        if (!mimeMatch) {
+            return res.status(400).json({ error: '仅支持 base64 编码的图片' });
+        }
+        const mime = mimeMatch[1].toLowerCase();
+        const ext = ALLOWED_IMAGE_MIMES.get(mime);
+        if (!ext) {
+            return res.status(400).json({ error: '不支持的图片格式（仅支持 PNG / JPG / GIF / WEBP）' });
+        }
         const buffer = Buffer.from(b64data, 'base64');
         if (buffer.length > 8 * 1024 * 1024) return res.status(413).json({ error: '图片大小不能超过 8MB' });
+        if (!hasValidImageSignature(buffer, ext)) {
+            return res.status(400).json({ error: '图片内容与声明格式不符' });
+        }
         const name = `${crypto.randomUUID()}.${ext}`;
         const dir = getImagesDir();
         if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -218,9 +302,19 @@ router.post('/upload-image', express.json({ limit: '10mb' }), (req, res) => {
     }
 });
 
-// Serve forum images
+// Serve forum images (strict filename & path traversal guard)
 router.get('/images/:filename', (req, res) => {
-    const filePath = path.resolve(getImagesDir(), req.params.filename);
+    const filename = String(req.params.filename || '');
+    if (!SAFE_IMAGE_FILENAME_RE.test(filename)) {
+        return res.sendStatus(400);
+    }
+    const imagesDir = getImagesDir();
+    const filePath = path.resolve(imagesDir, filename);
+    if (!isPathWithinDir(imagesDir, filePath)) {
+        return res.sendStatus(403);
+    }
     if (!fs.existsSync(filePath)) return res.sendStatus(404);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', 'inline');
     res.sendFile(filePath);
 });

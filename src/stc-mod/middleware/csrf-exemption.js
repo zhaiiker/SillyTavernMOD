@@ -3,28 +3,14 @@
  * Defines which custom paths should skip CSRF protection.
  */
 
+// 仅对未登录的公开写操作接口及无状态修改的轻量心跳豁免 CSRF，
+// 其余登录后状态变更接口（论坛、角色卡广场、续费、签到、存储码等）均由 CSRF 中间件保护。
 const EXEMPT_PATHS = [
-    '/api/stc/public-characters',
-    '/api/stc/users/me',
     '/api/stc/users/heartbeat',
-    '/api/stc/users/check-in',
-    '/api/stc/users/use-storage-code',
-    '/api/stc/users/renew',
     '/api/stc/users/renew-expired',
     '/api/stc/users/register',
     '/api/stc/users/send-verification',
-    '/api/stc/invitation-codes/status',
-    '/api/stc/forum/upload-image',
-    '/api/stc/oauth',
-    '/api/stc/email/status',
-    '/api/stc/announcements/login',
-    '/api/stc/announcements/current',
-];
-
-const EXEMPT_PREFIXES = [
-    '/api/stc/public-characters',
-    '/api/stc/forum/',
-    '/api/stc/oauth/',
+    '/api/stc/oauth/complete-registration',
 ];
 
 /**
@@ -38,13 +24,6 @@ export function shouldSkipCsrf(req) {
     }
 
     if (EXEMPT_PATHS.includes(req.path)) return true;
-
-    for (const prefix of EXEMPT_PREFIXES) {
-        if (req.path.startsWith(prefix)) return true;
-    }
-
-    // GET requests to forum API
-    if (req.method === 'GET' && req.path.startsWith('/api/stc/forum/')) return true;
 
     return false;
 }

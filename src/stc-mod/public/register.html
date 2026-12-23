@@ -422,7 +422,7 @@ async function initConfig() {
 
     if (stcConfig.enableInvitationCodes) {
         document.getElementById('inviteCodeSection').style.display = '';
-        if (stcConfig.purchaseLink) {
+        if (stcConfig.purchaseLink && /^https?:\/\//i.test(stcConfig.purchaseLink)) {
             document.getElementById('purchaseLinkBtn').href = stcConfig.purchaseLink;
             document.getElementById('purchaseLinkRow').style.display = '';
         }
@@ -537,7 +537,7 @@ document.getElementById('registerForm').addEventListener('submit', async () => {
         try {
             const resp = await fetch('/api/stc/oauth/complete-registration', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...window._oauthData, inviteCode }),
+                body: JSON.stringify({ token: window._oauthData.token, inviteCode }),
             });
             const data = await resp.json();
             if (data.success) {

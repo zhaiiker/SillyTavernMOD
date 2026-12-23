@@ -170,9 +170,16 @@ ensureExitHook();
  * @param {string} handle User handle
  * @returns {UserExtendedData|null}
  */
+const FORBIDDEN_META_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function isSafeMetaHandle(handle) {
+    return typeof handle === 'string' && handle.length > 0 && !FORBIDDEN_META_KEYS.has(handle) && !handle.startsWith('_');
+}
+
 export function getUserMeta(handle) {
+    if (!isSafeMetaHandle(handle)) return null;
     const meta = loadMetadata();
-    if (!meta) return null;
+    if (!meta || !Object.hasOwn(meta, handle)) return null;
     return meta[handle] || null;
 }
 
@@ -184,9 +191,10 @@ export function getUserMeta(handle) {
  * @param {boolean} [opts.immediate] Flush to disk synchronously instead of debounced.
  */
 export function setUserMeta(handle, data, opts = {}) {
+    if (!isSafeMetaHandle(handle)) return;
     const meta = loadMetadata();
     if (!meta) return; // Defensive: should never happen
-    if (!meta[handle]) {
+    if (!Object.hasOwn(meta, handle) || !meta[handle]) {
         meta[handle] = {};
     }
     Object.assign(meta[handle], data);
@@ -198,6 +206,7 @@ export function setUserMeta(handle, data, opts = {}) {
  * @param {string} handle
  */
 export function deleteUserMeta(handle) {
+    if (!isSafeMetaHandle(handle)) return;
     const meta = loadMetadata();
     if (!meta) return; // Defensive: should never happen
     delete meta[handle];
@@ -345,15 +354,18 @@ export function getUserStats(opts = {}) {
  * @param {number} durationMs  0 means permanent
  */
 export function extendExpiration(handle, durationMs) {
+    if (!isSafeMetaHandle(handle)) return;
     if (durationMs === 0) {
         setUserMeta(handle, { expiresAt: 0 }, { immediate: true });
         return;
     }
     const meta = getUserMeta(handle);
     if (!meta) return; // User doesn't exist
+    // 永久账户（expiresAt === 0）绝不允许被有限期激活码降级为限时账户
+    if (meta.expiresAt === 0) return;
     const now = Date.now();
     const currentExpiry = meta.expiresAt ?? now;
-    const base = (currentExpiry !== 0 && currentExpiry > now) ? currentExpiry : now;
+    const base = (currentExpiry > now) ? currentExpiry : now;
     setUserMeta(handle, { expiresAt: base + durationMs }, { immediate: true });
 }
 

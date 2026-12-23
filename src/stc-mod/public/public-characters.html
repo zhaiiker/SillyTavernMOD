@@ -536,12 +536,21 @@ function createCharCard(c) {
 /* ─────────────────────────────────────────
    Import character
 ───────────────────────────────────────── */
+let _csrfToken = null;
 async function getCsrfToken() {
+    if (_csrfToken) return _csrfToken;
     try {
         const r = await fetch('/csrf-token', { credentials:'include' });
-        if (r.ok) return (await r.json()).token;
+        if (r.ok) _csrfToken = (await r.json()).token;
     } catch {}
-    return null;
+    return _csrfToken;
+}
+
+async function csrfHeaders(extra = {}) {
+    const h = { ...extra };
+    const token = await getCsrfToken();
+    if (token) h['x-csrf-token'] = token;
+    return h;
 }
 
 async function importCharacter(charId) {
@@ -549,7 +558,7 @@ async function importCharacter(charId) {
     const btns = /** @type {HTMLButtonElement[]} */([...document.querySelectorAll(`[onclick="importCharacter('${charId}')"]`), document.getElementById('importCharBtn')].filter(Boolean));
     btns.forEach(b=>{ b.disabled=true; b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> 导入中...'; });
     try {
-        const r = await fetch(`/api/stc/public-characters/import/${charId}`, { method:'POST', credentials:'include' });
+        const r = await fetch(`/api/stc/public-characters/import/${charId}`, { method:'POST', credentials:'include', headers: await csrfHeaders() });
         if (!r.ok) { const d=await r.json(); throw new Error(d.error||'导入失败'); }
         const d = await r.json();
         alert(`角色卡已成功导入到您的角色库！\n请刷新主页角色列表查看。`);
@@ -631,7 +640,7 @@ async function deleteCharacter(charId, charName) {
     if(!isLoggedIn){ alert('请先登录'); return; }
     if(!confirm(`确定要删除角色卡 "${charName}" 吗？`)) return;
     try {
-        const r=await fetch(`/api/stc/public-characters/delete/${charId}`,{method:'POST',credentials:'include'});
+        const r=await fetch(`/api/stc/public-characters/delete/${charId}`,{method:'POST',credentials:'include',headers:await csrfHeaders()});
         if(!r.ok){ const d=await r.json(); throw new Error(d.error||'删除失败'); }
         alert('删除成功！');
         await loadCharacters();
@@ -652,7 +661,7 @@ document.getElementById('rateStars').addEventListener('click', async e=>{
     if(!star||!isLoggedIn) return;
     const val=parseInt(star.dataset.v);
     try {
-        const r=await fetch(`/api/stc/public-characters/rate/${currentCharId}`,{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({rating:val})});
+        const r=await fetch(`/api/stc/public-characters/rate/${currentCharId}`,{method:'POST',credentials:'include',headers:await csrfHeaders({'Content-Type':'application/json'}),body:JSON.stringify({rating:val})});
         if(!r.ok) throw new Error('评分失败');
         const d=await r.json();
         document.querySelectorAll('.rate-star').forEach(s=>s.classList.toggle('active',parseInt(s.dataset.v)<=val));
@@ -751,7 +760,7 @@ async function submitComment() {
     const content=document.getElementById('commentInput').value.trim();
     if(!content){ alert('请输入评论内容'); return; }
     try {
-        const r=await fetch(`/api/stc/public-characters/${currentCharId}/comments`,{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({content})});
+        const r=await fetch(`/api/stc/public-characters/${currentCharId}/comments`,{method:'POST',credentials:'include',headers:await csrfHeaders({'Content-Type':'application/json'}),body:JSON.stringify({content})});
         if(!r.ok){ const d=await r.json(); throw new Error(d.error||'评论失败'); }
         document.getElementById('commentInput').value='';
         await loadComments(currentCharId);
@@ -775,7 +784,7 @@ async function submitReply(parentId) {
     const content=document.getElementById(`replyInput_${parentId}`)?.querySelector('textarea')?.value.trim();
     if(!content){ alert('请输入回复内容'); return; }
     try {
-        const r=await fetch(`/api/stc/public-characters/${currentCharId}/comments`,{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,parentId})});
+        const r=await fetch(`/api/stc/public-characters/${currentCharId}/comments`,{method:'POST',credentials:'include',headers:await csrfHeaders({'Content-Type':'application/json'}),body:JSON.stringify({content,parentId})});
         if(!r.ok){ const d=await r.json(); throw new Error(d.error||'回复失败'); }
         cancelReply(parentId);
         await loadComments(currentCharId);
@@ -787,7 +796,7 @@ async function deleteComment(commentId) {
     if(!isLoggedIn){ alert('请先登录'); return; }
     if(!confirm('确定要删除这条评论吗？')) return;
     try {
-        const r=await fetch(`/api/stc/public-characters/${currentCharId}/comments/${commentId}`,{method:'DELETE',credentials:'include'});
+        const r=await fetch(`/api/stc/public-characters/${currentCharId}/comments/${commentId}`,{method:'DELETE',credentials:'include',headers:await csrfHeaders()});
         if(!r.ok){ const d=await r.json(); throw new Error(d.error||'删除失败'); }
         await loadComments(currentCharId);
         alert('评论删除成功！');
@@ -840,7 +849,7 @@ document.getElementById('uploadForm').addEventListener('submit', async e => {
         formData.append('category', document.getElementById('uploadCategory').value);
         formData.append('tags', JSON.stringify(tags));
         formData.append('file_type', ext);
-        const r=await fetch('/api/stc/public-characters/share',{method:'POST',credentials:'include',body:formData});
+        const r=await fetch('/api/stc/public-characters/share',{method:'POST',credentials:'include',headers:await csrfHeaders(),body:formData});
         if(!r.ok){ const d=await r.json(); throw new Error(d.error||'上传失败'); }
         closeUploadModal();
         await loadCharacters();

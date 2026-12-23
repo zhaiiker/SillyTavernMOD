@@ -51,7 +51,11 @@ export const router = express.Router();
 router.post('/clean-backups', requireAdminMiddleware, async (req, res) => {
     try {
         const { handle } = req.body;
-        const handles = handle ? [handle] : await getAllUserHandles();
+        const allHandles = await getAllUserHandles();
+        if (handle && !allHandles.includes(String(handle))) {
+            return res.status(400).json({ error: '无效或不存在的用户标识' });
+        }
+        const handles = handle ? [String(handle)] : allHandles;
         let totalCleaned = 0;
         let totalSize = 0;
 

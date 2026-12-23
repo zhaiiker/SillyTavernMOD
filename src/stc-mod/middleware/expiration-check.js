@@ -21,6 +21,11 @@ export function expirationCheckMiddleware(req, res, next) {
         return next();
     }
 
+    // 允许已过期用户正常调用登出接口
+    if (req.path === '/api/users/logout') {
+        return next();
+    }
+
     const handle = req.user.profile.handle;
 
     // Skip for admin users

@@ -577,6 +577,40 @@
 
     /* STC login page logic */
     (async function() {
+        function escHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+        function safeHttpUrl(url) {
+            try {
+                const parsed = new URL(String(url), location.origin);
+                return (parsed.protocol === 'http:' || parsed.protocol === 'https:') ? parsed.href : '';
+            } catch {
+                return '';
+            }
+        }
+        function sanitizeNoticeHtml(html) {
+            const tpl = document.createElement('template');
+            tpl.innerHTML = String(html ?? '');
+            tpl.content.querySelectorAll('script,iframe,object,embed,svg,math,style,form,link,meta,base').forEach(el => el.remove());
+            tpl.content.querySelectorAll('*').forEach(el => {
+                for (const attr of [...el.attributes]) {
+                    const name = attr.name.toLowerCase();
+                    const val = attr.value.replace(/[\u0000-\u0020]+/g, '').toLowerCase();
+                    if (name.startsWith('on') || name === 'srcdoc') {
+                        el.removeAttribute(attr.name);
+                    } else if ((name === 'href' || name === 'src') && !/^https?:\/\/|^\//.test(val)) {
+                        el.removeAttribute(attr.name);
+                    }
+                }
+            });
+            return tpl.innerHTML;
+        }
+
         const params = new URLSearchParams(location.search);
         const isExpired = params.get('reason') === 'expired';
         const expiredHandle = params.get('handle') || '';
@@ -586,7 +620,7 @@
             const configResp = await fetch('/api/stc/public-config/public-pages');
             if (configResp.ok) {
                 const config = await configResp.json();
-                purchaseLink = config.purchaseLink || '';
+                purchaseLink = safeHttpUrl(config.purchaseLink || '');
                 const oauthSection = document.getElementById('stc-oauth-section');
                 let hasOAuth = false;
                 if (config.enableOAuthGithub)  { document.getElementById('oauth-github').style.display  = ''; hasOAuth = true; }
@@ -608,9 +642,10 @@
             // 为避免受原始结构影响，这里直接重绘弹窗内容
             const container = document.getElementById('dialogue_popup_text');
             if (container) {
-                const safeHandle = expiredHandle || '';
-                const purchaseHtml = purchaseLink
-                    ? `<a id="stc-buy-link" href="${purchaseLink}" class="stc-buy-btn" target="_blank">
+                const safeHandle = escHtml(expiredHandle || '');
+                const safePurchaseHref = escHtml(purchaseLink);
+                const purchaseHtml = safePurchaseHref
+                    ? `<a id="stc-buy-link" href="${safePurchaseHref}" class="stc-buy-btn" target="_blank" rel="noopener noreferrer">
                            <i class="fa-solid fa-cart-shopping"></i> 购买激活码
                        </a>`
                     : '';
@@ -704,10 +739,12 @@
                     container.appendChild(header);
                     for (const ann of announcements) {
                         const div = document.createElement('div');
-                        div.className = 'stc-announcement ' + (ann.type || 'info');
+                        const allowedTypes = ['info', 'warning', 'error', 'success'];
+                        const safeType = allowedTypes.includes(ann.type) ? ann.type : 'info';
+                        div.className = 'stc-announcement ' + safeType;
                         let html = '';
-                        if (ann.title)   html += `<div class="ann-title">${ann.title}</div>`;
-                        if (ann.content) html += `<div class="ann-body">${ann.content}</div>`;
+                        if (ann.title)   html += `<div class="ann-title">${escHtml(ann.title)}</div>`;
+                        if (ann.content) html += `<div class="ann-body">${sanitizeNoticeHtml(ann.content)}</div>`;
                         div.innerHTML = html;
                         container.appendChild(div);
                     }

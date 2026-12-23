@@ -22,6 +22,7 @@ const BLOCKED_WRITE_ROUTES = [
 
     // ── Characters ─────────────────────────────────────────────
     { prefix: '/api/characters', paths: ['/create', '/import', '/edit-avatar'] },
+    { prefix: '/api/stc/public-characters/import', paths: ['*'] },
 
     // ── World info ─────────────────────────────────────────────
     { prefix: '/api/worldinfo', paths: ['/edit'] },

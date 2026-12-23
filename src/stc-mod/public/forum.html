@@ -422,7 +422,7 @@ async function loadArticles() {
         articles = data.posts || [];
         applyFilterSort();
     } catch (e) {
-        grid.innerHTML = `<div class="loading-indicator"><i class="fa-solid fa-triangle-exclamation" style="color:#ff6b7a"></i><span>加载失败：${e.message}</span></div>`;
+        grid.innerHTML = `<div class="loading-indicator"><i class="fa-solid fa-triangle-exclamation" style="color:#ff6b7a"></i><span>加载失败：${esc(e.message)}</span></div>`;
     } finally {
         loading.style.display = 'none';
     }
@@ -555,8 +555,8 @@ function renderArticleDetail() {
     // Tags
     const tagsEl = document.getElementById('articleDetailTags');
     tagsEl.innerHTML = (a.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('');
-    // Content (HTML from rich editor)
-    document.getElementById('articleDetailContent').innerHTML = a.content||'';
+    // Content (HTML from rich editor, sanitized against XSS)
+    document.getElementById('articleDetailContent').innerHTML = sanitizeRichHtml(a.content||'');
     // Likes
     const liked = currentUser && (a.likes||[]).includes(currentUser.handle);
     document.getElementById('articleLikes').textContent = a.likes?.length||0;
@@ -806,6 +806,25 @@ document.getElementById('sortFilter').addEventListener('change', applyFilterSort
 ───────────────────────────────────────── */
 const CAT_NAME = { tutorial:'教程', discussion:'讨论', announcement:'公告', question:'问答', showcase:'展示', general:'通用' };
 function esc(s){ const d=document.createElement('div'); d.textContent=String(s||''); return d.innerHTML; }
+function sanitizeRichHtml(html){
+    const tpl = document.createElement('template');
+    tpl.innerHTML = String(html || '');
+    tpl.content.querySelectorAll('script,iframe,object,embed,svg,math,style,form,input,button,select,textarea,link,meta,base').forEach(el => el.remove());
+    tpl.content.querySelectorAll('*').forEach(el => {
+        for (const attr of [...el.attributes]) {
+            const name = attr.name.toLowerCase();
+            const val = attr.value.replace(/[\u0000-\u0020]+/g, '').toLowerCase();
+            if (name.startsWith('on') || name === 'srcdoc') {
+                el.removeAttribute(attr.name);
+            } else if (name === 'href') {
+                if (!/^(https?:\/\/|mailto:|\/)/.test(val)) el.removeAttribute(attr.name);
+            } else if (name === 'src') {
+                if (!/^(https?:\/\/|\/|data:image\/(png|jpeg|jpg|gif|webp);base64,)/.test(val)) el.removeAttribute(attr.name);
+            }
+        }
+    });
+    return tpl.innerHTML;
+}
 function stripHtml(html){ const d=document.createElement('div'); d.innerHTML=html; return d.textContent||d.innerText||''; }
 function relTime(ts) {
     const sec=Math.floor((Date.now()-Number(ts))/1000);
