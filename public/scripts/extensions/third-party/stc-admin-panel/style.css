@@ -1,21 +1,27 @@
 #stc-user-info {
     position: fixed;
-    background: var(--SmartThemeBlurTintColor, rgba(23, 23, 23, 0.95));
+    background: var(--SmartThemeBlurTintColor, rgba(23, 23, 23, 0.92));
     color: var(--SmartThemeBodyColor, rgb(220, 220, 210));
-    padding: 8px 12px;
-    border-radius: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
     font-size: 12px;
     z-index: 2147483647;
-    max-width: 220px;
-    box-shadow: 0 2px 12px var(--SmartThemeShadowColor, rgba(0, 0, 0, 0.5));
+    min-width: 156px;
+    max-width: 224px;
+    box-shadow: 0 4px 16px var(--SmartThemeShadowColor, rgba(0, 0, 0, 0.45));
     cursor: grab;
     user-select: none;
-    transition: box-shadow 0.2s, background 0.2s, border-color 0.2s;
-    backdrop-filter: blur(var(--SmartThemeBlurStrength, 8px));
-    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.15));
+    transition: box-shadow 0.2s, background 0.2s, border-color 0.2s, transform 0.2s;
+    backdrop-filter: blur(var(--SmartThemeBlurStrength, 10px));
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.14));
     pointer-events: auto;
     visibility: visible;
     opacity: 1;
+    line-height: 1.4;
+}
+
+#stc-user-info:active {
+    cursor: grabbing;
 }
 
 /* When JS hides it via style.display='none', allow it to be hidden */
@@ -26,8 +32,96 @@
 
 #stc-user-info:hover {
     border-color: var(--SmartThemeQuoteColor, var(--SmartThemeBorderColor));
-    transform: translateY(-2px);
-    box-shadow: 0 4px 16px var(--SmartThemeShadowColor, rgba(0, 0, 0, 0.6));
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px var(--SmartThemeShadowColor, rgba(0, 0, 0, 0.55));
+}
+
+.stc-widget-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.stc-widget-user {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    min-width: 0;
+    cursor: pointer;
+}
+
+.stc-widget-user i {
+    color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor));
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+.stc-widget-user span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stc-widget-close {
+    background: transparent;
+    border: none;
+    color: var(--SmartThemeEmColor, rgba(220, 220, 210, 0.55));
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s;
+}
+
+.stc-widget-close:hover {
+    background: var(--SmartThemeBotMesBlurTintColor, rgba(255, 255, 255, 0.1));
+    color: var(--SmartThemeBodyColor, #fff);
+}
+
+.stc-widget-body {
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.stc-widget-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--SmartThemeEmColor, rgba(220, 220, 210, 0.75));
+}
+
+.stc-widget-bar-track {
+    background: var(--SmartThemeUserMesBlurTintColor, rgba(255, 255, 255, 0.12));
+    border-radius: 999px;
+    height: 5px;
+    overflow: hidden;
+}
+
+.stc-widget-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+.stc-widget-hint {
+    font-size: 10.5px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }
 
 #stc-admin-btn {
@@ -35,49 +129,39 @@
     background: var(--SmartThemeBlurTintColor, rgba(23, 23, 23, 0.92));
     color: var(--SmartThemeBodyColor, rgb(220, 220, 210));
     border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.2));
-    backdrop-filter: blur(var(--SmartThemeBlurStrength, 8px));
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
+    backdrop-filter: blur(var(--SmartThemeBlurStrength, 10px));
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
     display: flex !important;
     align-items: center;
     justify-content: center;
     cursor: grab;
     user-select: none;
     z-index: 2147483647;
-    box-shadow: 0 2px 12px var(--SmartThemeShadowColor, rgba(0, 0, 0, 0.5));
-    font-size: 18px;
+    box-shadow: 0 4px 14px var(--SmartThemeShadowColor, rgba(0, 0, 0, 0.45));
+    font-size: 16px;
     transition: box-shadow 0.2s, background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
     pointer-events: auto;
     visibility: visible !important;
     opacity: 1 !important;
 }
 
+#stc-admin-btn:active {
+    cursor: grabbing;
+}
+
 #stc-admin-btn:hover {
     color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor));
     border-color: var(--SmartThemeQuoteColor, var(--SmartThemeBorderColor));
-    transform: scale(1.1);
-    box-shadow: 0 4px 18px var(--SmartThemeShadowColor, rgba(0, 0, 0, 0.65));
+    transform: translateY(-1px) scale(1.05);
+    box-shadow: 0 6px 18px var(--SmartThemeShadowColor, rgba(0, 0, 0, 0.6));
 }
 
-#stc-nav-admin-btn {
-    cursor: pointer;
-    color: var(--SmartThemeBodyColor, inherit);
-    transition: color 0.2s;
-}
-
-#stc-nav-admin-btn:hover {
-    color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor));
-}
-
+/* 顶部用户设置栏中的「我的账户」「STC管理」完全沿用官方 .menu_button 样式 */
+#stc-nav-admin-btn,
 #stc-nav-storage-btn {
-    cursor: pointer;
-    color: var(--SmartThemeBodyColor, inherit);
-    transition: color 0.2s;
-}
-
-#stc-nav-storage-btn:hover {
-    color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor));
+    white-space: nowrap;
 }
 
 .stc-panel-overlay {
@@ -192,11 +276,33 @@
     padding-top: 2px;
 }
 
-/* ── User Info Reveal dot (after closing widget) ─────────────── */
+/* ── User Info Reveal button (after closing widget) ─────────────── */
 #stc-user-info-reveal {
+    position: fixed;
+    bottom: 12px;
+    left: 12px;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--SmartThemeBlurTintColor, rgba(23, 23, 23, 0.92));
+    color: var(--SmartThemeBodyColor, rgba(220, 220, 210, 0.85));
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
+    backdrop-filter: blur(var(--SmartThemeBlurStrength, 10px));
+    box-shadow: 0 3px 12px var(--SmartThemeShadowColor, rgba(0, 0, 0, 0.45));
+    font-size: 15px;
     display: none;
     align-items: center;
     justify-content: center;
+    cursor: pointer;
+    z-index: 2147483647;
+    pointer-events: auto;
+    transition: border-color 0.2s, color 0.2s, transform 0.2s;
+}
+
+#stc-user-info-reveal:hover {
+    color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor));
+    border-color: var(--SmartThemeQuoteColor, var(--SmartThemeBorderColor));
+    transform: translateY(-1px);
 }
 
 /*

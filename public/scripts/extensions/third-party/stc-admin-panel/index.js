@@ -649,69 +649,76 @@ function injectUserInfo() {
     const infoDiv = document.createElement('div');
     infoDiv.id = 'stc-user-info';
 
-    let html = `<div style="font-weight:600;margin-bottom:2px">${esc(userExtInfo.handle)}</div>`;
+    const header = document.createElement('div');
+    header.className = 'stc-widget-header';
+
+    const userTitle = document.createElement('div');
+    userTitle.className = 'stc-widget-user';
+    userTitle.title = '点击打开「我的账户」';
+    userTitle.innerHTML = `<i class="fa-solid fa-circle-user"></i><span>${esc(userExtInfo.handle)}</span>`;
+    userTitle.addEventListener('click', showUserPanel);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'stc-widget-close';
+    closeBtn.title = '隐藏（点击左下角按钮可重新展开）';
+    closeBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+    closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        infoDiv.style.display = 'none';
+    });
+
+    header.appendChild(userTitle);
+    header.appendChild(closeBtn);
+
+    let bodyHtml = '';
     if (userExtInfo.expiresAt && userExtInfo.expiresAt > 0) {
         const days = Math.ceil((userExtInfo.expiresAt - Date.now()) / 86400000);
         const color = days <= 3 ? '#e74c3c' : days <= 7 ? '#f39c12' : '#2ecc71';
-        html += `<div style="color:${color};font-size:11px">到期 ${days} 天</div>`;
+        bodyHtml += `<div class="stc-widget-row">
+            <span>有效期</span>
+            <span style="color:${color};font-weight:600">剩余 ${days} 天</span>
+        </div>`;
     }
     if (userExtInfo.storage?.enabled) {
         const s = userExtInfo.storage;
         const pct = s.percent;
         const isOverQuota = pct >= 100;
-        const barColor = isOverQuota ? '#e74c3c' : pct >= 90 ? '#e74c3c' : pct >= 70 ? '#f39c12' : '#4a90e2';
-        html += `<div style="font-size:11px;margin-top:3px;margin-bottom:2px;display:flex;align-items:center;gap:4px">
-            ${isOverQuota ? '<i class="fa-solid fa-triangle-exclamation" style="color:#e74c3c;font-size:10px"></i>' : ''}
-            <span style="color:${pct >= 90 ? '#e74c3c' : '#aaa'}">${s.usedMiB}</span>
-            <span style="color:#666"> / </span>
-            <span>${s.limitMiB} MiB</span>
-            ${isOverQuota ? '<span style="color:#e74c3c;font-size:9px;font-weight:600">超限</span>' : ''}
+        const barColor = isOverQuota || pct >= 90
+            ? '#e74c3c'
+            : pct >= 70
+                ? '#f39c12'
+                : 'var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor))';
+        bodyHtml += `<div class="stc-widget-row">
+            <span>存储${isOverQuota ? ' <i class="fa-solid fa-triangle-exclamation" style="color:#e74c3c"></i>' : ''}</span>
+            <span style="color:${pct >= 90 ? '#e74c3c' : 'var(--SmartThemeBodyColor, inherit)'};font-weight:500">${s.usedMiB} / ${s.limitMiB} MiB</span>
         </div>`;
-        html += `<div style="background:rgba(255,255,255,.15);border-radius:3px;height:4px">
-            <div style="background:${barColor};height:100%;border-radius:3px;width:${Math.min(pct, 100)}%;transition:width .3s"></div>
+        bodyHtml += `<div class="stc-widget-bar-track">
+            <div class="stc-widget-bar-fill" style="background:${barColor};width:${Math.min(pct, 100)}%"></div>
         </div>`;
         if (!isOverQuota && s.dailyCheckInMiB > 0) {
             const today = new Date().toISOString().split('T')[0];
             const alreadyCheckedIn = s.lastCheckInDate === today;
             if (!alreadyCheckedIn) {
-                html += `<div style="margin-top:4px;font-size:10px;color:#2ecc71">
-                    <i class="fa-solid fa-gift"></i> 可签到 +${s.dailyCheckInMiB} MiB</div>`;
+                bodyHtml += `<div class="stc-widget-hint" style="color:#2ecc71">
+                    <i class="fa-solid fa-gift"></i><span>可签到 +${s.dailyCheckInMiB} MiB</span></div>`;
             }
         }
         if (isOverQuota) {
-            html += `<div style="margin-top:4px;font-size:10px;color:#e74c3c">
-                <i class="fa-solid fa-ban"></i> 写入已被限制</div>`;
+            bodyHtml += `<div class="stc-widget-hint" style="color:#e74c3c">
+                <i class="fa-solid fa-ban"></i><span>空间超限，写入已暂停</span></div>`;
         }
     }
-    // Wrap content + add close button
-    const inner = document.createElement('div');
-    inner.id = 'stc-user-info-inner';
-    inner.innerHTML = html;
-    inner.style.cssText = 'cursor:pointer';
-    inner.addEventListener('click', showUserPanel);
 
-    const closeBtn = document.createElement('button');
-    closeBtn.title = '隐藏（点击悬浮按钮可重新展开）';
-    closeBtn.innerHTML = '×';
-    closeBtn.style.cssText = [
-        'position:absolute', 'top:2px', 'right:4px',
-        'background:none', 'border:none', 'color:rgba(220,220,210,.5)',
-        'font-size:14px', 'line-height:1', 'cursor:pointer', 'padding:0 2px',
-        'pointer-events:auto',
-    ].join(';');
-    closeBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        infoDiv.style.display = 'none';
-        // No persistence — hides only for this page load; refreshing always restores it
-    });
-
-    // Only add padding-right to make room for the close button.
-    // Do NOT set position:relative here — the CSS already sets position:fixed for desktop,
-    // and mobile code below sets position:absolute. An inline position:relative would
-    // override the CSS fixed and break desktop visibility.
-    infoDiv.style.paddingRight = '16px';
-    infoDiv.appendChild(inner);
-    infoDiv.appendChild(closeBtn);
+    infoDiv.appendChild(header);
+    if (bodyHtml) {
+        const inner = document.createElement('div');
+        inner.id = 'stc-user-info-inner';
+        inner.className = 'stc-widget-body';
+        inner.innerHTML = bodyHtml;
+        inner.addEventListener('click', showUserPanel);
+        infoDiv.appendChild(inner);
+    }
     infoDiv.title = '';
 
     // No persistence: always visible on page load; close button hides only within this session
@@ -730,30 +737,13 @@ function injectUserInfo() {
         makeDraggable(infoDiv, 'stc_user_info_pos', { bottom: '12px', left: '12px' }, () => {});
     }
 
-    // "展开"小按钮 — 隐藏后出现的恢复圆点
+    // "展开"小按钮 — 隐藏后出现的恢复按钮（视觉样式由 style.css 统一控制以跟随官方主题）
     let revealBtn = document.getElementById('stc-user-info-reveal');
     if (!revealBtn) {
         revealBtn = document.createElement('div');
         revealBtn.id = 'stc-user-info-reveal';
         revealBtn.title = '展开用户信息';
         revealBtn.innerHTML = '<i class="fa-solid fa-circle-user"></i>';
-        revealBtn.style.cssText = [
-            'position:fixed',
-            'bottom:12px', 'left:12px',
-            'width:30px', 'height:30px',
-            'border-radius:50%',
-            'background:var(--SmartThemeBlurTintColor,rgba(23,23,23,.92))',
-            'color:var(--SmartThemeBodyColor,rgba(220,220,210,.85))',
-            'border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.15))',
-            'backdrop-filter:blur(var(--SmartThemeBlurStrength,8px))',
-            'font-size:14px',
-            'display:none',
-            'align-items:center', 'justify-content:center',
-            'cursor:pointer',
-            'z-index:2147483647',
-            'box-shadow:0 2px 8px rgba(0,0,0,.4)',
-            'pointer-events:auto',
-        ].join(';');
         revealBtn.addEventListener('click', () => {
             infoDiv.style.display = '';
             revealBtn.style.display = 'none';
@@ -780,10 +770,9 @@ function injectUserStorageNavLink() {
 
     const btn = document.createElement('div');
     btn.id = 'stc-nav-storage-btn';
-    btn.className = 'list-group-item';
+    btn.className = 'margin0 menu_button_icon menu_button';
     btn.title = '我的账户信息与存储空间';
-    btn.style.cssText = 'cursor:pointer;display:flex;align-items:center;gap:6px;';
-    btn.innerHTML = '<i class="fa-solid fa-circle-user"></i><span>我的账户</span>';
+    btn.innerHTML = '<i class="fa-fw fa-solid fa-circle-user"></i><span>我的账户</span>';
     btn.addEventListener('click', showUserPanel);
 
     const targets = [
@@ -1832,28 +1821,9 @@ function injectAdminButton() {
     btn.id = 'stc-admin-btn';
     btn.innerHTML = '<i class="fa-solid fa-screwdriver-wrench"></i>';
     btn.title = 'STC 管理面板（可拖动）';
-
-    btn.style.cssText = [
-        'position:fixed',
-        'bottom:55px',
-        'right:10px',
-        'width:42px',
-        'height:42px',
-        'display:flex',
-        'align-items:center',
-        'justify-content:center',
-        'border-radius:50%',
-        'background:var(--SmartThemeBlurTintColor,rgba(23,23,23,.92))',
-        'color:var(--SmartThemeBodyColor,rgb(220,220,210))',
-        'border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.2))',
-        'backdrop-filter:blur(var(--SmartThemeBlurStrength,8px))',
-        'font-size:18px',
-        'box-shadow:0 2px 12px var(--SmartThemeShadowColor,rgba(0,0,0,.5))',
-        'cursor:grab',
-        'user-select:none',
-        'z-index:2147483647',
-        'pointer-events:auto',
-    ].join(';');
+    // 视觉样式统一由 style.css 控制，避免内联样式覆盖 :hover 与官方主题变量
+    btn.style.bottom = '55px';
+    btn.style.right = '10px';
 
     getStcHost().appendChild(btn);
     makeDraggable(btn, 'stc_admin_btn_pos', { bottom: '55px', right: '10px' }, openAdminPanel);
@@ -1864,10 +1834,9 @@ function injectAdminNavLink() {
 
     const btn = document.createElement('div');
     btn.id = 'stc-nav-admin-btn';
-    btn.className = 'list-group-item';
+    btn.className = 'margin0 menu_button_icon menu_button';
     btn.title = '打开 STC 管理面板';
-    btn.style.cssText = 'cursor:pointer;display:flex;align-items:center;gap:6px;';
-    btn.innerHTML = '<i class="fa-solid fa-screwdriver-wrench"></i><span>STC管理</span>';
+    btn.innerHTML = '<i class="fa-fw fa-solid fa-screwdriver-wrench"></i><span>STC管理</span>';
     btn.addEventListener('click', openAdminPanel);
 
     const targets = [
