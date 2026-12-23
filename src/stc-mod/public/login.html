@@ -508,6 +508,38 @@
 
     /* STC login page logic */
     (async function() {
+        function translateLoginError(raw) {
+            const msg = String(raw || '').trim();
+            if (!msg) return '';
+            const lower = msg.toLowerCase();
+            if (lower.includes('missing required fields')) return '请填写完整的登录信息';
+            if (lower.includes('incorrect credentials')) return '用户名或密码不正确';
+            if (lower.includes('user is disabled')) return '该账号已被禁用，请联系管理员';
+            if (lower.includes('too many attempts')) return '尝试次数过多，请稍后再试';
+            if (lower.includes('user not found')) return '该用户不存在';
+            if (lower.includes('incorrect code')) return '验证码或恢复码不正确';
+            if (lower.includes('invalid csrf')) return '页面安全校验已过期，请刷新页面后重试';
+            if (lower.includes('session not available')) return '会话初始化失败，请刷新页面或检查浏览器 Cookie 设置';
+            if (lower.includes('not authenticated') || lower.includes('unauthorized')) return '登录状态已失效，请重新登录';
+            if (lower.includes('forbidden')) return '访问被拒绝，请刷新页面后重试';
+            if (lower.includes('failed to fetch') || lower.includes('networkerror')) return '网络连接失败，请检查网络后重试';
+            if (lower.includes('internal server error')) return '服务器内部错误，请稍后重试';
+            return msg;
+        }
+
+        // 实时监听官方 login.js 写入的英文错误提示并自动转换为中文
+        const errEl = document.getElementById('errorMessage');
+        if (errEl) {
+            const syncErrText = () => {
+                const cur = errEl.textContent?.trim();
+                if (!cur) return;
+                const zh = translateLoginError(cur);
+                if (zh !== cur) errEl.textContent = zh;
+            };
+            syncErrText();
+            new MutationObserver(syncErrText).observe(errEl, { childList: true, characterData: true, subtree: true });
+        }
+
         function escHtml(str) {
             return String(str ?? '')
                 .replace(/&/g, '&amp;')

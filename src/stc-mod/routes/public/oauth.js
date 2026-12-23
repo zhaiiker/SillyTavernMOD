@@ -51,9 +51,9 @@ function buildSafeOAuthHandle(username, id) {
 // Initiate OAuth flow
 router.get('/:provider', (req, res) => {
     const { provider } = req.params;
-    if (!ALLOWED_PROVIDERS.has(provider)) return res.status(400).json({ error: 'Unknown provider' });
+    if (!ALLOWED_PROVIDERS.has(provider)) return res.status(400).json({ error: '不支持的第三方登录方式' });
     const config = getStcConfig(`oauth.${provider}`, {});
-    if (!config?.enabled) return res.status(404).json({ error: 'OAuth provider not enabled' });
+    if (!config?.enabled) return res.status(404).json({ error: '该第三方登录未启用' });
 
     const state = crypto.randomBytes(16).toString('hex');
     oauthStates.set(state, { provider, createdAt: Date.now() });

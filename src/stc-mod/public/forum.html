@@ -155,6 +155,16 @@ select.filter-select:focus{border-color:rgba(255,255,255,.45)}
 .no-login-comment{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;text-align:center;color:rgba(241,245,249,.58);display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font-size:.9rem}
 .no-login-comment a{color:#f8fafc;text-decoration:underline}
 
+/* ── Login Gate Card (unauthenticated friendly view) ── */
+.auth-gate{max-width:460px;margin:48px auto;padding:40px 32px;text-align:center;background:rgba(20,23,30,.72);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border:1px solid rgba(255,255,255,.12);border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 60px rgba(0,0,0,.5)}
+.auth-gate-icon{width:64px;height:64px;margin:0 auto 18px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#f8fafc}
+.auth-gate h2{font-size:1.35rem;font-weight:700;color:#fff;margin-bottom:10px}
+.auth-gate p{font-size:.9rem;color:rgba(241,245,249,.62);line-height:1.65;margin-bottom:24px}
+.auth-gate-actions{display:flex;flex-direction:column;gap:10px}
+.auth-gate-actions .btn{width:100%;justify-content:center;padding:12px 18px}
+.auth-gate-sub{display:flex;gap:10px}
+.auth-gate-sub .btn{flex:1}
+
 /* ── Responsive ── */
 @media(max-width:768px){
     .header-content{flex-direction:column;text-align:center}
@@ -402,6 +412,30 @@ async function checkUserStatus() {
 /* ─────────────────────────────────────────
    Load & render articles
 ───────────────────────────────────────── */
+function renderAuthGate() {
+    const controls = document.querySelector('.forum-controls');
+    if (controls) controls.style.display = 'none';
+    const pagination = document.getElementById('pagination');
+    if (pagination) pagination.style.display = 'none';
+    const noArticles = document.getElementById('noArticles');
+    if (noArticles) noArticles.style.display = 'none';
+    const grid = document.getElementById('articlesGrid');
+    grid.style.display = 'block';
+    grid.innerHTML = `
+        <div class="auth-gate">
+            <div class="auth-gate-icon"><i class="fa-solid fa-comments"></i></div>
+            <h2>登录后浏览社区论坛</h2>
+            <p>交流平台仅对已登录用户开放。请先登录您的账号，即可浏览帖子、参与讨论与分享内容。</p>
+            <div class="auth-gate-actions">
+                <a href="/login" class="btn btn-primary"><i class="fa-solid fa-right-to-bracket"></i> 立即登录</a>
+                <div class="auth-gate-sub">
+                    <a href="/register" class="btn btn-secondary"><i class="fa-solid fa-user-plus"></i> 注册账号</a>
+                    <a href="/" class="btn btn-secondary"><i class="fa-solid fa-house"></i> 返回首页</a>
+                </div>
+            </div>
+        </div>`;
+}
+
 async function loadArticles() {
     const grid = document.getElementById('articlesGrid');
     const loading = document.getElementById('loadingIndicator');
@@ -416,12 +450,16 @@ async function loadArticles() {
         const cat = document.getElementById('categoryFilter').value;
         if (cat) params.set('category', cat);
         const r = await fetch(`/api/stc/forum/posts?${params}`, { credentials: 'include' });
-        if (!r.ok) throw new Error(r.status);
+        if (r.status === 401 || r.status === 403) {
+            renderAuthGate();
+            return;
+        }
+        if (!r.ok) throw new Error('服务器返回异常（' + r.status + '）');
         const data = await r.json();
         articles = data.posts || [];
         applyFilterSort();
     } catch (e) {
-        grid.innerHTML = `<div class="loading-indicator"><i class="fa-solid fa-triangle-exclamation" style="color:#ff6b7a"></i><span>加载失败：${esc(e.message)}</span></div>`;
+        grid.innerHTML = `<div class="loading-indicator"><i class="fa-solid fa-triangle-exclamation" style="color:#f87171"></i><span>加载失败：${esc(e.message)}</span></div>`;
     } finally {
         loading.style.display = 'none';
     }

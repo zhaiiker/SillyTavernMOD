@@ -158,6 +158,16 @@ select.filter-select:focus{border-color:rgba(255,255,255,.45)}
 .spinner{width:36px;height:36px;border:3px solid rgba(255,255,255,.15);border-top:3px solid #f8fafc;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:1rem}
 @keyframes spin{to{transform:rotate(360deg)}}
 
+/* ── Login Gate Card (unauthenticated friendly view) ── */
+.auth-gate{grid-column:1/-1;max-width:460px;width:100%;margin:2rem auto;padding:40px 32px;text-align:center;background:rgba(20,23,30,.72);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border:1px solid rgba(255,255,255,.12);border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 60px rgba(0,0,0,.5)}
+.auth-gate-icon{width:64px;height:64px;margin:0 auto 18px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#f8fafc}
+.auth-gate h2{font-size:1.35rem;font-weight:700;color:#fff;margin-bottom:10px}
+.auth-gate p{font-size:.9rem;color:rgba(241,245,249,.62);line-height:1.65;margin-bottom:24px}
+.auth-gate-actions{display:flex;flex-direction:column;gap:10px}
+.auth-gate-actions .btn{width:100%;justify-content:center;padding:12px 18px}
+.auth-gate-sub{display:flex;gap:10px}
+.auth-gate-sub .btn{flex:1}
+
 /* ── Responsive ── */
 @media(max-width:768px){
     .header-title{font-size:1.85rem}
@@ -421,15 +431,40 @@ function updateUIForLoginStatus() {
 /* ─────────────────────────────────────────
    Load characters
 ───────────────────────────────────────── */
+function renderAuthGate() {
+    const searchSection = document.querySelector('.search-section');
+    if (searchSection) searchSection.style.display = 'none';
+    const loadMoreBtn = document.getElementById('loadMoreButton');
+    if (loadMoreBtn) loadMoreBtn.style.display = 'none';
+    const grid = document.getElementById('charactersGrid');
+    grid.innerHTML = `
+        <div class="auth-gate">
+            <div class="auth-gate-icon"><i class="fa-solid fa-masks-theater"></i></div>
+            <h2>登录后探索公用角色卡库</h2>
+            <p>角色卡广场仅对已登录用户开放。请先登录您的账号，即可浏览、评分、评论并一键导入精彩角色卡。</p>
+            <div class="auth-gate-actions">
+                <a href="/login" class="btn btn-primary"><i class="fa-solid fa-right-to-bracket"></i> 立即登录</a>
+                <div class="auth-gate-sub">
+                    <a href="/register" class="btn btn-secondary"><i class="fa-solid fa-user-plus"></i> 注册账号</a>
+                    <a href="/" class="btn btn-secondary"><i class="fa-solid fa-house"></i> 返回首页</a>
+                </div>
+            </div>
+        </div>`;
+}
+
 async function loadCharacters() {
     showLoading();
     try {
         const r = await fetch('/api/stc/public-characters/list?page=1&limit=500', { credentials:'include' });
-        if (!r.ok) { showError('加载失败：'+r.status); return; }
+        if (r.status === 401 || r.status === 403) {
+            renderAuthGate();
+            return;
+        }
+        if (!r.ok) { showError('加载失败（HTTP ' + r.status + '）'); return; }
         const data = await r.json();
         allCharacters = data.characters || [];
         filterCharacters();
-    } catch(e) { showError('加载失败：'+e.message); }
+    } catch(e) { showError('网络错误，请稍后重试'); }
     finally { hideLoading(); }
 }
 

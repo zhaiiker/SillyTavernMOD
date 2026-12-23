@@ -554,9 +554,22 @@ document.getElementById('registerForm').addEventListener('submit', async () => {
     }
 });
 
+function translateRegisterError(raw) {
+    const msg = String(raw || '').trim();
+    if (!msg) return '操作失败，请稍后重试';
+    const lower = msg.toLowerCase();
+    if (lower.includes('missing required fields')) return '请填写所有必填项';
+    if (lower.includes('invalid csrf')) return '页面安全校验已过期，请刷新页面后重试';
+    if (lower.includes('too many') || lower.includes('rate limit')) return '请求过于频繁，请稍后再试';
+    if (lower.includes('failed to fetch') || lower.includes('network')) return '网络连接失败，请检查网络后重试';
+    if (lower.includes('internal server error')) return '服务器内部错误，请稍后重试';
+    if (lower.includes('not enabled')) return '该功能尚未启用';
+    return msg;
+}
+
 function showError(msg) {
     const el = document.getElementById('errorMsg');
-    el.textContent = msg; el.className = 'msg error'; el.style.display = '';
+    el.textContent = translateRegisterError(msg); el.className = 'msg error'; el.style.display = '';
     document.getElementById('successMsg').style.display = 'none';
     el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
