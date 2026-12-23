@@ -67,48 +67,55 @@
         }
     }
 
-    const el = isMobile ? document.createElement('img') : document.createElement('video');
+    /** @type {HTMLImageElement | null} */
+    const imgEl = isMobile ? document.createElement('img') : null;
+    /** @type {HTMLVideoElement | null} */
+    const videoEl = isMobile ? null : document.createElement('video');
+    /** @type {HTMLImageElement | HTMLVideoElement} */
+    const el = imgEl || /** @type {HTMLVideoElement} */ (videoEl);
     el.id = 'stc-bg-video';
-    if (isMobile) {
-        el.alt = '';
-    } else {
-        el.autoplay = true;
-        el.muted = true;
-        el.loop = true;
-        el.preload = 'auto';
-        el.setAttribute('playsinline', '');
+
+    if (imgEl) {
+        imgEl.alt = '';
+    } else if (videoEl) {
+        videoEl.autoplay = true;
+        videoEl.muted = true;
+        videoEl.loop = true;
+        videoEl.preload = 'auto';
+        videoEl.setAttribute('playsinline', '');
     }
 
     let currentUrl = '';
     let usedCache = false;
     let retried = false;
 
+    /** @param {string} url */
     function setMediaSrc(url) {
         currentUrl = url;
         el.src = url;
-        if (!isMobile) {
-            el.load();
-            el.play().catch(() => { /* ignore autoplay restriction */ });
+        if (videoEl) {
+            videoEl.load();
+            videoEl.play().catch(() => { /* ignore autoplay restriction */ });
         }
     }
 
-    if (!isMobile) {
+    if (videoEl) {
         // 跨页切换（首页 / 登录 / 注册）时无缝恢复视频播放进度
-        el.addEventListener('loadedmetadata', () => {
+        videoEl.addEventListener('loadedmetadata', () => {
             const savedTime = readPlaybackTime(currentUrl);
-            if (savedTime > 0 && el.duration && savedTime < el.duration - 0.5) {
-                try { el.currentTime = savedTime; } catch { /* ignore */ }
+            if (savedTime > 0 && videoEl.duration && savedTime < videoEl.duration - 0.5) {
+                try { videoEl.currentTime = savedTime; } catch { /* ignore */ }
             }
         });
 
-        const persistTime = () => savePlaybackTime(currentUrl, el.currentTime);
+        const persistTime = () => savePlaybackTime(currentUrl, videoEl.currentTime);
         window.addEventListener('pagehide', persistTime);
         window.addEventListener('beforeunload', persistTime);
 
         // 切回标签页时自动恢复播放，避免浏览器后台暂停后静止
         document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && el.paused && el.src) {
-                el.play().catch(() => { /* ignore */ });
+            if (!document.hidden && videoEl.paused && videoEl.src) {
+                videoEl.play().catch(() => { /* ignore */ });
             }
         });
     }
