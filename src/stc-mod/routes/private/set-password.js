@@ -5,7 +5,7 @@
 import express from 'express';
 import crypto from 'node:crypto';
 import storage from 'node-persist';
-import { toKey, getPasswordSalt, getPasswordHash, getAccountVersion } from '../../../users.js';
+import { toKey, getPasswordSalt, getPasswordHash, setSessionUser, endAllUserSessions } from '../../../users.js';
 import { getUserMeta, setUserMeta } from '../../user-metadata.js';
 
 export const router = express.Router();
@@ -149,14 +149,15 @@ router.post('/set-password', async (request, response) => {
         const newSalt = getPasswordSalt();
         const newHash = getPasswordHash(password, newSalt);
 
-        // Update user in official storage
+        // Update user in official storage and revoke sessions on other devices (matches 1.20.1)
         user.password = newHash;
         user.salt = newSalt;
+        endAllUserSessions(user);
         await storage.setItem(toKey(handle), user);
 
-        // Keep current session valid after password/salt change (matches users-private change-password)
+        // Keep current session valid after password/salt/sessionEpoch change
         if (request.session && request.session.handle === handle) {
-            request.session.version = getAccountVersion(user);
+            setSessionUser(request.session, user);
         }
 
         // Update metadata to mark password as set

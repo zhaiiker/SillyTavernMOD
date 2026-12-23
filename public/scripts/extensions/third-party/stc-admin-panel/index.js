@@ -67,6 +67,10 @@ async function getCsrfHeaders() {
             return body?.message || '保存 API 密钥前须启用保险箱（privacy.secretsVault.requireForApiKeys 已开启）。';
         }
 
+        if (response.status === 429) {
+            return body?.message || '操作过于频繁，请稍后再试。';
+        }
+
         if (body?.message) {
             return body.message;
         }
@@ -92,6 +96,25 @@ async function getCsrfHeaders() {
                 showStorageQuotaToast({});
             }
             return resp;
+        }
+
+        if (resp.status === 401) {
+            const clone = resp.clone();
+            try {
+                const data = await clone.json();
+                if (data?.expired) {
+                    if (data.purchaseLink && !_purchaseLink) _purchaseLink = data.purchaseLink;
+                    if (!document.getElementById('stc-expired-overlay')) {
+                        showExpiredPopup();
+                    }
+                    return resp;
+                }
+            } catch { /* ignore non-JSON */ }
+        }
+
+        if (resp.status === 403) {
+            // 清空已缓存的 CSRF Token，避免会话刷新后插件内后续操作持续 403
+            _csrfToken = null;
         }
 
         if (!resp.ok) {
@@ -422,7 +445,11 @@ async function showExpiredPopup() {
     let purchaseLink = '';
     try {
         const r = await fetch('/api/stc/public-config/public-pages');
-        if (r.ok) { const c = await r.json(); purchaseLink = c.purchaseLink || ''; }
+        if (r.ok) {
+            const c = await r.json();
+            const raw = String(c.purchaseLink || '');
+            purchaseLink = /^https?:\/\//i.test(raw) ? raw : '';
+        }
     } catch { /* ignore */ }
 
     const overlay = document.createElement('div');

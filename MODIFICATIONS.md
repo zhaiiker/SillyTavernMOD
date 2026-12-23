@@ -324,7 +324,8 @@ app.use(express.static(path.join(serverDirectory, 'public'), {
 | `getAllUserHandles` | `user-extend.js`、`scheduled-tasks.js` | 获取所有用户 handle 列表 |
 | `getUserDirectories` | `user-extend.js` | 获取用户数据目录路径（用于清理数据） |
 | `toKey` | `user-extend.js`、`oauth.js`、`register.js`、`set-password.js` | 将 handle 转换为 node-persist 存储 key |
-| `getAccountVersion` | `oauth.js`、`set-password.js` | 生成账户会话版本号（与官方登录校验保持一致） |
+| `setSessionUser` | `oauth.js`、`set-password.js` | 写入官方 1.20.1 会话字段（`handle` / `version` / `touch`，兼容空闲会话超时） |
+| `endAllUserSessions` | `set-password.js` | 递增 `sessionEpoch`，修改密码后使其他设备会话失效 |
 | `getPasswordSalt` | `register-helper.js` | 生成密码盐 |
 | `getPasswordHash` | `register-helper.js` | 生成密码哈希 |
 | `ensurePublicDirectoriesExist` | `register-helper.js` | 确保用户公共目录存在 |
@@ -525,7 +526,7 @@ enableDownloadableTokenizers: false
 | GET | `/api/stc/system-load/current` | 当前系统负载 |
 | GET | `/api/stc/system-load/history` | 系统负载历史 |
 | GET/POST | `/api/stc/user-storage/config` | 存储配额配置 |
-| POST | `/api/stc/user-storage/create-code` | 创建存储激活码 |
+| POST | `/api/stc/user-storage/generate-codes` | 创建存储激活码 |
 | POST | `/api/stc/user-storage/delete-code` | 删除存储激活码 |
 | GET | `/api/stc/users/all-meta` | 所有用户扩展元数据 |
 | GET | `/api/stc/users/expiration-list` | 用户过期列表 |

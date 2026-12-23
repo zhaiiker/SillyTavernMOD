@@ -11,7 +11,7 @@ import { createUser } from './register-helper.js';
 import * as invitationService from '../../services/invitation-codes.js';
 import { getDefaultLimitMiB, isStorageLimitEnabled } from '../../services/storage-quota.js';
 import { applyTemplate, getTemplateMeta } from '../../services/default-template.js';
-import { toKey, getAccountVersion } from '../../../users.js';
+import { toKey, setSessionUser } from '../../../users.js';
 
 export const router = express.Router();
 
@@ -133,8 +133,7 @@ router.get('/:provider/callback', async (req, res) => {
             // Login existing user (records lastLoginAt + lastActiveAt atomically)
             recordLogin(existingHandle);
             if (req.session) {
-                req.session.handle = existingHandle;
-                req.session.version = getAccountVersion(existingUser);
+                setSessionUser(req.session, existingUser);
             }
             return res.redirect('/');
         }
@@ -198,9 +197,8 @@ router.get('/:provider/callback', async (req, res) => {
         }
 
         const createdUser = await storage.getItem(toKey(userHandle));
-        if (req.session) {
-            req.session.handle = userHandle;
-            if (createdUser) req.session.version = getAccountVersion(createdUser);
+        if (req.session && createdUser) {
+            setSessionUser(req.session, createdUser);
         }
 
         return res.redirect('/');
@@ -295,9 +293,8 @@ router.post('/complete-registration', async (req, res) => {
         }
 
         const createdUser = await storage.getItem(toKey(userHandle));
-        if (req.session) {
-            req.session.handle = userHandle;
-            if (createdUser) req.session.version = getAccountVersion(createdUser);
+        if (req.session && createdUser) {
+            setSessionUser(req.session, createdUser);
         }
 
         res.json({ success: true, handle: userHandle });
