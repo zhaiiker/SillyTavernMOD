@@ -250,7 +250,32 @@
 
 /* Table styling inside admin panel */
 #stc-admin-modal table tr:hover {
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--SmartThemeBotMesBlurTintColor, rgba(255, 255, 255, 0.04));
+}
+
+/* Form controls inside admin panel follow official SmartTheme */
+#stc-admin-modal input[type="text"],
+#stc-admin-modal input[type="email"],
+#stc-admin-modal input[type="password"],
+#stc-admin-modal input[type="number"],
+#stc-admin-modal textarea,
+#stc-admin-modal select {
+    background: var(--SmartThemeUserMesBlurTintColor, rgba(0, 0, 0, 0.35)) !important;
+    color: var(--SmartThemeBodyColor, rgb(220, 220, 210)) !important;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.18)) !important;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#stc-admin-modal input:focus,
+#stc-admin-modal textarea:focus,
+#stc-admin-modal select:focus {
+    border-color: var(--SmartThemeQuoteColor, var(--SmartThemeBorderColor)) !important;
+}
+
+#stc-admin-modal select option {
+    background: var(--SmartThemeBlurTintColor, #1a1a1a);
+    color: var(--SmartThemeBodyColor, rgb(220, 220, 210));
 }
 
 /* Announcement items */

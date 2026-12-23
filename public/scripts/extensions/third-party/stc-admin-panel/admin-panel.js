@@ -274,7 +274,7 @@ async function renderSystemTab(container) {
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap">
         <h3 style="margin:0;flex-shrink:0">用户统计</h3>
         <div style="display:flex;gap:8px;align-items:center">
-          <input id="stc-user-search" type="text" placeholder="搜索用户..." style="padding:6px 12px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;font-size:.85em;width:160px">
+          <input id="stc-user-search" type="text" placeholder="搜索用户..." style="padding:6px 12px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);font-size:.85em;width:160px">
           <button id="stc-sys-refresh" class="menu_button" style="padding:6px 14px;font-size:.85em;white-space:nowrap;flex-shrink:0;color:#fff"><i class="fa-solid fa-rotate-right"></i> 刷新</button>
         </div>
       </div>
@@ -431,7 +431,7 @@ async function renderInvitationTab(container) {
         <div style="font-size:.85em;margin-bottom:6px;color:#ffc107"><i class="fa-solid fa-circle-info"></i> 邀请码功能需在 config.yaml 中设置 <code>enableInvitationCodes: true</code></div>
         <div style="display:flex;gap:8px;align-items:center">
           <span style="white-space:nowrap;font-size:.85em">续费购买链接：</span>
-          <input id="stc-purchase-link" type="text" placeholder="https://your-shop.com/buy-code" style="flex:1;padding:7px 12px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;font-size:.85em">
+          <input id="stc-purchase-link" type="text" placeholder="https://your-shop.com/buy-code" style="flex:1;padding:7px 12px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);font-size:.85em">
           <button id="stc-save-purchase-link" class="menu_button" style="padding:7px 14px;white-space:nowrap;font-size:.85em;color:#fff"><i class="fa-solid fa-save"></i> 保存购买链接</button>
         </div>
       </div>
@@ -447,7 +447,7 @@ async function renderInvitationTab(container) {
           </div>
           <div style="display:flex;gap:8px;align-items:stretch">
             <select id="stc-inv-duration"
-              style="width:140px;height:36px;padding:0 10px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;font-size:.9em;box-sizing:border-box">
+              style="width:140px;height:36px;padding:0 10px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);font-size:.9em;box-sizing:border-box">
               <option value="permanent">永久</option>
               <option value="1day">1 天</option>
               <option value="1week">1 周</option>
@@ -457,7 +457,7 @@ async function renderInvitationTab(container) {
               <option value="1year">1 年</option>
             </select>
             <input id="stc-inv-count" type="number" value="1" min="1" max="100"
-              style="width:96px;height:36px;padding:0 10px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;font-size:.9em;box-sizing:border-box">
+              style="width:96px;height:36px;padding:0 10px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);font-size:.9em;box-sizing:border-box">
             <button id="stc-create-single-inv" class="menu_button"
               style="flex:1;height:36px;padding:0 16px;font-size:.88em;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;color:#fff">
               <i class="fa-solid fa-plus"></i> 单个创建</button>
@@ -471,9 +471,9 @@ async function renderInvitationTab(container) {
       <!-- Filters & list -->
       <div style="display:flex;gap:8px;margin-bottom:12px;align-items:stretch">
         <input id="stc-code-search" type="text" placeholder="搜索邀请码..."
-          style="flex:1;min-width:100px;height:36px;padding:0 12px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;font-size:.85em;box-sizing:border-box">
+          style="flex:1;min-width:100px;height:36px;padding:0 12px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);font-size:.85em;box-sizing:border-box">
         <select id="stc-code-type-filter"
-          style="height:36px;padding:0 10px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;font-size:.85em;white-space:nowrap;box-sizing:border-box">
+          style="height:36px;padding:0 10px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);font-size:.85em;white-space:nowrap;box-sizing:border-box">
           <option value="all">类型: 全部</option>
           <option value="permanent">永久</option>
           <option value="1day">1 天</option>
@@ -484,7 +484,7 @@ async function renderInvitationTab(container) {
           <option value="1year">1 年</option>
         </select>
         <select id="stc-code-status-filter"
-          style="height:36px;padding:0 10px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;font-size:.85em;white-space:nowrap;box-sizing:border-box">
+          style="height:36px;padding:0 10px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);font-size:.85em;white-space:nowrap;box-sizing:border-box">
           <option value="all">状态: 全部</option>
           <option value="unused">未使用</option>
           <option value="used">已使用</option>
@@ -572,7 +572,7 @@ function renderInvitationCodes() {
         <div style="color:#888;font-size:.8em;margin-bottom:8px">显示 ${start + 1}-${Math.min(start + CODES_PER_PAGE, codes.length)} / ${codes.length} 个邀请码</div>
         ${createPagination(currentCodePage, total)}
         <table style="width:100%;border-collapse:collapse;font-size:.85em">
-          <thead><tr style="color:#888;border-bottom:1px solid #2a3a5e">
+          <thead><tr style="color:#888;border-bottom:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.12))">
             <th style="padding:8px 6px;text-align:left">邀请码</th>
             <th style="padding:8px 6px;text-align:left">有效期</th>
             <th style="padding:8px 6px;text-align:left">状态</th>
@@ -647,12 +647,12 @@ async function renderAnnouncementsTab(container) {
       <!-- Create form -->
       <div style="background:rgba(255,255,255,.04);border-radius:10px;padding:16px;margin-bottom:16px" id="stc-ann-create-form">
         <h4 style="margin:0 0 12px" id="stc-ann-form-title">创建新公告</h4>
-        <input id="stc-ann-title" type="text" placeholder="标题：" style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;margin-bottom:8px">
-        <textarea id="stc-ann-content" placeholder="内容：" style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;min-height:80px;resize:vertical;margin-bottom:8px"></textarea>
+        <input id="stc-ann-title" type="text" placeholder="标题：" style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);margin-bottom:8px">
+        <textarea id="stc-ann-content" placeholder="内容：" style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);min-height:80px;resize:vertical;margin-bottom:8px"></textarea>
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
           <div id="stc-ann-type-wrap" style="display:none">
             <label style="font-size:.85em;color:#aaa">类型：</label>
-            <select id="stc-ann-type" style="padding:6px 10px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee">
+            <select id="stc-ann-type" style="padding:6px 10px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit)">
               <option value="info">信息</option>
               <option value="warning">警告</option>
               <option value="success">成功</option>
@@ -811,7 +811,7 @@ async function renderEmailTab(container) {
         <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
           <button id="stc-email-save" class="menu_button" style="padding:8px 24px;background:#27ae60;white-space:nowrap;flex-shrink:0;color:#fff"><i class="fa-solid fa-save"></i> 保存</button>
           <div style="display:flex;gap:6px;flex:1;align-items:center">
-            <input id="stc-email-test-addr" type="email" placeholder="发送测试邮件到..." style="flex:1;padding:8px 12px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;font-size:.85em">
+            <input id="stc-email-test-addr" type="email" placeholder="发送测试邮件到..." style="flex:1;padding:8px 12px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);font-size:.85em">
             <button id="stc-email-test" class="menu_button" style="padding:8px 16px;white-space:nowrap;color:#fff"><i class="fa-solid fa-paper-plane"></i> 发送测试邮件</button>
           </div>
         </div>
@@ -829,7 +829,7 @@ async function renderEmailTab(container) {
       <style>
         .stc-form-row { display:flex;align-items:center;gap:10px;margin-bottom:12px }
         .stc-form-row label { width:120px;font-size:.85em;color:#aaa;flex-shrink:0 }
-        .stc-form-row input { flex:1;padding:8px 12px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;font-size:.9em }
+        .stc-form-row input { flex:1;padding:8px 12px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);font-size:.9em }
       </style>`;
 
     // Load existing config
@@ -942,7 +942,7 @@ async function renderOAuthTab(container) {
       <style>
         .stc-form-row { display:flex;align-items:center;gap:10px;margin-bottom:10px }
         .stc-form-row label { width:120px;font-size:.85em;color:#aaa;flex-shrink:0 }
-        .stc-form-row input { flex:1;padding:8px 12px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;font-size:.9em }
+        .stc-form-row input { flex:1;padding:8px 12px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);font-size:.9em }
 
         /* Mobile responsive styles */
         @media (max-width: 600px) {
@@ -1000,7 +1000,7 @@ async function renderTemplateTab(container) {
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <div style="flex:1;min-width:200px">
             <div style="font-size:.8em;color:#888;margin-bottom:4px">来源用户:</div>
-            <select id="stc-tpl-user" style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee">
+            <select id="stc-tpl-user" style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit)">
               <option value="">加载中...</option></select>
           </div>
         </div>
@@ -1116,11 +1116,11 @@ async function renderStorageTab(container) {
         <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
           <div>
             <div style="font-size:.8em;color:#888;margin-bottom:4px">生成数量:</div>
-            <input id="stc-stor-code-count" type="number" min="1" max="100" value="1" style="padding:7px 12px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;width:80px">
+            <input id="stc-stor-code-count" type="number" min="1" max="100" value="1" style="padding:7px 12px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);width:80px">
           </div>
           <div>
             <div style="font-size:.8em;color:#888;margin-bottom:4px">扩容大小 (MiB):</div>
-            <input id="stc-stor-code-size" type="number" min="1" value="100" style="padding:7px 12px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;width:100px">
+            <input id="stc-stor-code-size" type="number" min="1" value="100" style="padding:7px 12px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);width:100px">
           </div>
           <button id="stc-stor-gen-codes" class="menu_button" style="padding:8px 20px;font-size:.85em;white-space:nowrap;align-self:flex-end;color:#fff"><i class="fa-solid fa-plus"></i> 生成激活码</button>
         </div>
@@ -1129,7 +1129,7 @@ async function renderStorageTab(container) {
       <style>
         .stc-form-row { display:flex;align-items:center;gap:10px;margin-bottom:12px }
         .stc-form-row label { width:160px;font-size:.85em;color:#aaa;flex-shrink:0 }
-        .stc-form-row input { padding:8px 12px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee }
+        .stc-form-row input { padding:8px 12px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit) }
       </style>`;
 
     // Load config
@@ -1194,7 +1194,7 @@ async function renderUsersTab(container) {
       </div>
 
       <!-- Section: Delete Inactive Users -->
-      <div style="border-top:1px solid #2a3a5e;padding-top:20px">
+      <div style="border-top:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.12));padding-top:20px">
         <h3 style="margin:0 0 14px"><i class="fa-solid fa-user-slash" style="color:#e74c3c;margin-right:6px"></i>清理长期未登录用户</h3>
 
         <div style="background:rgba(231,76,60,.08);border:1px solid rgba(231,76,60,.3);border-radius:8px;padding:12px;margin-bottom:16px;font-size:.85em;color:#e88">
@@ -1208,7 +1208,7 @@ async function renderUsersTab(container) {
             <div style="font-size:.8em;color:#888;margin-bottom:4px">超过多少天未登录视为不活跃:</div>
             <div style="display:flex;align-items:center;gap:6px">
               <input id="stc-inactive-days" type="number" value="30" min="1" max="3650"
-                style="padding:7px 10px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;width:80px">
+                style="padding:7px 10px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);width:80px">
               <span style="font-size:.85em;color:#888">天</span>
             </div>
           </div>
@@ -1216,7 +1216,7 @@ async function renderUsersTab(container) {
             <div style="font-size:.8em;color:#888;margin-bottom:4px">且使用空间低于（MB，0 = 不限制）:</div>
             <div style="display:flex;align-items:center;gap:6px">
               <input id="stc-inactive-min-storage" type="number" value="50" min="0" max="99999"
-                style="padding:7px 10px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;width:90px">
+                style="padding:7px 10px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);width:90px">
               <span style="font-size:.85em;color:#888">MB</span>
             </div>
           </div>
@@ -1531,7 +1531,7 @@ function renderStorageTable(data, total, totalPages, curPage, pageMiB, sortBy) {
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
             <input id="stc-storage-search" type="text" placeholder="搜索用户名..."
                 value="${esc(storageSearchTerm)}"
-                style="flex:1;min-width:160px;padding:6px 12px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;font-size:.85em">
+                style="flex:1;min-width:160px;padding:6px 12px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);font-size:.85em">
             <button id="stc-storage-search-btn" class="menu_button" style="padding:6px 16px;font-size:.85em;white-space:nowrap;color:#fff">
                 <i class="fa-solid fa-magnifying-glass"></i> 搜索</button>
             ${storageSearchTerm ? `<button id="stc-storage-clear-btn" class="menu_button" style="padding:6px 14px;font-size:.85em;white-space:nowrap;color:#fff">
@@ -1560,7 +1560,7 @@ function renderStorageTable(data, total, totalPages, curPage, pageMiB, sortBy) {
         <div style="overflow-x:auto;margin-top:8px">
         <table style="width:100%;border-collapse:collapse;font-size:.82em;min-width:760px">
           <thead>
-            <tr style="color:#888;border-bottom:1px solid #2a3a5e">
+            <tr style="color:#888;border-bottom:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.12))">
               <th style="padding:8px 10px;text-align:center;width:36px">
                 <input type="checkbox" id="stc-select-all" title="全选/取消全选"
                     ${allChecked ? 'checked' : ''}
@@ -1830,7 +1830,7 @@ async function renderTasksTab(container) {
           <div>
             <div style="font-size:.8em;color:#888;margin-bottom:4px">指定用户（留空=清理所有用户）:</div>
             <div style="display:flex;gap:6px;align-items:center">
-              <select id="stc-task-user" style="padding:7px 12px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;min-width:160px">
+              <select id="stc-task-user" style="padding:7px 12px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);min-width:160px">
                 <option value="">所有用户</option>
               </select>
               <button id="stc-task-reload-users" class="menu_button" style="padding:7px 10px;font-size:.8em;color:#fff" title="刷新用户列表">
@@ -1886,7 +1886,7 @@ async function loadTaskConfig() {
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
             <label style="font-size:.85em;color:#aaa">清理间隔（小时）:</label>
             <input id="stc-sched-interval" type="number" min="1" max="720" value="${cb.intervalHours || 24}"
-              style="padding:7px 10px;border-radius:6px;border:1px solid #333;background:#0f3460;color:#eee;width:80px">
+              style="padding:7px 10px;border-radius:6px;border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));background:var(--SmartThemeUserMesBlurTintColor,rgba(0,0,0,.35));color:var(--SmartThemeBodyColor,inherit);width:80px">
             <span style="font-size:.8em;color:#888">常用: 24=每天, 168=每周, 720=每月</span>
           </div>
           <div style="font-size:.82em;color:#666;margin-bottom:14px">
