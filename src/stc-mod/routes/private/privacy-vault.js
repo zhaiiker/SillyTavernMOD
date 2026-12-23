@@ -13,6 +13,25 @@ import {
 
 export const router = express.Router();
 
+// 防口令暴力破解与并发 scryptSync 阻塞事件循环（每用户 5 分钟最多 10 次失败）
+const VAULT_FAIL_WINDOW_MS = 5 * 60 * 1000;
+const VAULT_MAX_FAILS = 10;
+const vaultUnlockFailures = new Map();
+
+function isVaultUnlockLimited(handle) {
+    const now = Date.now();
+    const list = (vaultUnlockFailures.get(handle) || []).filter(ts => now - ts < VAULT_FAIL_WINDOW_MS);
+    vaultUnlockFailures.set(handle, list);
+    return list.length >= VAULT_MAX_FAILS;
+}
+
+function recordVaultUnlockFailure(handle) {
+    const now = Date.now();
+    const list = (vaultUnlockFailures.get(handle) || []).filter(ts => now - ts < VAULT_FAIL_WINDOW_MS);
+    list.push(now);
+    vaultUnlockFailures.set(handle, list);
+}
+
 /**
  * Helper to handle vault errors gracefully and send correct HTTP status codes.
  * Same as the one in secrets.js
@@ -73,6 +92,11 @@ router.post('/enable', async (request, response) => {
  */
 router.post('/unlock', (request, response) => {
     try {
+        const handle = request.user?.profile?.handle || request.user?.directories?.user || 'unknown';
+        if (isVaultUnlockLimited(handle)) {
+            return response.status(429).send({ error: true, message: '尝试次数过多，请 5 分钟后再试。' });
+        }
+
         const directories = request.user.directories;
         const passphrase = request.body?.passphrase;
 
@@ -82,10 +106,12 @@ router.post('/unlock', (request, response) => {
 
         try {
             unlockVault(directories, passphrase);
+            vaultUnlockFailures.delete(handle);
             const status = getVaultStatus(directories);
             return response.json({ success: true, status });
         } catch (e) {
             if (e.message === 'Invalid passphrase') {
+                recordVaultUnlockFailure(handle);
                 return response.status(401).send({ error: true, message: 'Incorrect password.' });
             }
             throw e;

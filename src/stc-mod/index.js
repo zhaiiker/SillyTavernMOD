@@ -20,7 +20,7 @@ import { configureTrustProxy as applyTrustProxy } from './middleware/trust-proxy
 import { shouldSkipCsrf as csrfCheck } from './middleware/csrf-exemption.js';
 import { expirationCheckMiddleware } from './middleware/expiration-check.js';
 import { registerStorageEnforceMiddleware } from './middleware/storage-enforce.js';
-import { isUserExpired } from './user-metadata.js';
+import { isUserExpired, getUserMeta } from './user-metadata.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -103,6 +103,20 @@ export async function setupPublicRoutes(app) {
 
     // Storage quota enforcement – intercepts write operations before official handlers
     registerStorageEnforceMiddleware(app);
+
+    // Protect legacy OAuth accounts without a local password from passwordless /api/users/login takeover
+    app.post('/api/users/login', (req, res, next) => {
+        const handle = typeof req.body?.handle === 'string' ? req.body.handle.trim() : '';
+        if (handle) {
+            const meta = getUserMeta(handle);
+            if (meta?.oauthProvider && meta.hasPassword === false) {
+                return res.status(403).json({
+                    error: '该账号为第三方登录账号且尚未设置本地密码，请使用第三方登录',
+                });
+            }
+        }
+        return next();
+    });
 
     console.log('[STC-MOD] Public routes registered.');
 }

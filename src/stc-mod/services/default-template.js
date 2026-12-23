@@ -89,7 +89,31 @@ export function saveTemplate(sourceHandle, options = {}) {
     }
 
     if (includeSettings) copyFile('settings.json');
-    if (includeSecrets) copyFile('secrets.json');
+    if (includeSecrets) {
+        // 复制 secrets.json 时剔除 csrfSecret 与其他用户的隐私金库密文，避免泄露或跨用户不可解密
+        const srcSecrets = path.join(sourceDir, 'secrets.json');
+        const dstSecrets = path.join(templateDir, 'secrets.json');
+        if (fs.existsSync(srcSecrets)) {
+            try {
+                const raw = JSON.parse(fs.readFileSync(srcSecrets, 'utf8'));
+                const cleaned = {};
+                for (const [k, v] of Object.entries(raw)) {
+                    if (k === 'csrfSecret') continue;
+                    if (Array.isArray(v)) {
+                        const plainItems = v.filter(item => !(item?.value && typeof item.value === 'object' && item.value.type === '__stc_vault_value'));
+                        if (plainItems.length > 0) cleaned[k] = plainItems;
+                    } else if (!(v && typeof v === 'object' && v.type === '__stc_vault_value')) {
+                        cleaned[k] = v;
+                    }
+                }
+                fs.mkdirSync(path.dirname(dstSecrets), { recursive: true });
+                fs.writeFileSync(dstSecrets, JSON.stringify(cleaned, null, 2), 'utf8');
+                copied.push('secrets.json');
+            } catch (e) {
+                console.error('[STC-MOD] Failed to sanitize template secrets.json:', e.message);
+            }
+        }
+    }
     if (includePresets) {
         copyDir('TextGen Settings');
         copyDir('OpenAI Settings');

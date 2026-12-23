@@ -3,11 +3,48 @@
  * Allows OAuth users to set a password for username/password login.
  */
 import express from 'express';
+import crypto from 'node:crypto';
 import storage from 'node-persist';
 import { toKey, getPasswordSalt, getPasswordHash, getAccountVersion } from '../../../users.js';
 import { getUserMeta, setUserMeta } from '../../user-metadata.js';
 
 export const router = express.Router();
+
+const PASSWORD_FAIL_WINDOW_MS = 5 * 60 * 1000;
+const PASSWORD_MAX_FAILS = 10;
+const passwordFailures = new Map();
+
+function isPasswordRateLimited(handle) {
+    const now = Date.now();
+    const list = (passwordFailures.get(handle) || []).filter(ts => now - ts < PASSWORD_FAIL_WINDOW_MS);
+    passwordFailures.set(handle, list);
+    return list.length >= PASSWORD_MAX_FAILS;
+}
+
+function recordPasswordFailure(handle) {
+    const now = Date.now();
+    const list = (passwordFailures.get(handle) || []).filter(ts => now - ts < PASSWORD_FAIL_WINDOW_MS);
+    list.push(now);
+    passwordFailures.set(handle, list);
+}
+
+function clearPasswordFailures(handle) {
+    passwordFailures.delete(handle);
+}
+
+function safeHashEqual(a, b) {
+    const bufA = Buffer.from(String(a ?? ''), 'utf8');
+    const bufB = Buffer.from(String(b ?? ''), 'utf8');
+    if (bufA.length !== bufB.length) return false;
+    return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function hasUserLocalPassword(user, meta) {
+    if (!user?.password || user.password.length === 0) return false;
+    // OAuth 新建账号写入的是随机不可猜测哈希，但用户尚未设置自己的本地密码
+    if (meta?.oauthProvider && meta.hasPassword === false) return false;
+    return true;
+}
 
 /**
  * Check current user's password status
@@ -28,7 +65,7 @@ router.get('/password-status', async (request, response) => {
 
         // Check metadata for registration method
         const meta = getUserMeta(handle) || {};
-        const hasPassword = !!(user.password && user.password.length > 0);
+        const hasPassword = hasUserLocalPassword(user, meta);
 
         return response.json({
             hasPassword,
@@ -78,9 +115,17 @@ router.post('/set-password', async (request, response) => {
             });
         }
 
-        // If user already has a password, verify old password
-        const hasExistingPassword = !!(user.password && user.password.length > 0);
+        const meta = getUserMeta(handle) || {};
+
+        // If user already has a local password, verify old password with rate limit
+        const hasExistingPassword = hasUserLocalPassword(user, meta);
         if (hasExistingPassword) {
+            if (isPasswordRateLimited(handle)) {
+                return response.status(429).send({
+                    success: false,
+                    error: '密码尝试次数过多，请 5 分钟后再试',
+                });
+            }
             if (!oldPassword) {
                 return response.status(400).send({
                     success: false,
@@ -90,12 +135,14 @@ router.post('/set-password', async (request, response) => {
 
             // Verify old password
             const oldHash = getPasswordHash(oldPassword, user.salt);
-            if (oldHash !== user.password) {
+            if (!safeHashEqual(oldHash, user.password)) {
+                recordPasswordFailure(handle);
                 return response.status(401).send({
                     success: false,
                     error: '当前密码不正确',
                 });
             }
+            clearPasswordFailures(handle);
         }
 
         // Generate new salt and hash
@@ -113,12 +160,11 @@ router.post('/set-password', async (request, response) => {
         }
 
         // Update metadata to mark password as set
-        const meta = getUserMeta(handle) || {};
         setUserMeta(handle, {
             hasPassword: true,
             passwordSetAt: Date.now(),
             registrationMethod: meta.oauthProvider || meta.registrationMethod || 'local',
-        });
+        }, { immediate: true });
 
         console.info(`[STC-MOD] Password ${hasExistingPassword ? 'updated' : 'set'} for user:`, handle);
 
@@ -147,6 +193,13 @@ router.post('/verify-password', async (request, response) => {
             return response.status(401).send({ error: 'Not authenticated' });
         }
 
+        if (isPasswordRateLimited(handle)) {
+            return response.status(429).send({
+                success: false,
+                error: '密码尝试次数过多，请 5 分钟后再试',
+            });
+        }
+
         const { password } = request.body;
 
         if (!password) {
@@ -165,8 +218,10 @@ router.post('/verify-password', async (request, response) => {
             });
         }
 
-        // Check if user has a password
-        if (!user.password || user.password.length === 0) {
+        const meta = getUserMeta(handle) || {};
+
+        // Check if user has a local password
+        if (!hasUserLocalPassword(user, meta)) {
             return response.status(400).send({
                 success: false,
                 error: '账户未设置密码',
@@ -175,7 +230,12 @@ router.post('/verify-password', async (request, response) => {
 
         // Verify password
         const hash = getPasswordHash(password, user.salt);
-        const isValid = hash === user.password;
+        const isValid = safeHashEqual(hash, user.password);
+        if (!isValid) {
+            recordPasswordFailure(handle);
+        } else {
+            clearPasswordFailures(handle);
+        }
 
         return response.json({
             success: true,

@@ -132,6 +132,7 @@ router.post('/posts', (req, res) => {
     try {
         const { title, content, category, tags } = req.body;
         if (!title || !content) return res.status(400).json({ error: '标题和内容不能为空' });
+        if (String(content).length > 200 * 1024) return res.status(413).json({ error: '帖子内容过长（上限 200KB）' });
         const safeContent = sanitizeForumHtml(content);
         if (!safeContent.trim()) return res.status(400).json({ error: '内容无效' });
         const posts = loadPosts();
@@ -164,6 +165,7 @@ router.post('/posts/:id/comments', (req, res) => {
     try {
         const { content } = req.body;
         if (!content) return res.status(400).json({ error: '评论内容不能为空' });
+        if (String(content).length > 10 * 1024) return res.status(413).json({ error: '评论内容过长' });
         const posts = loadPosts();
         const post = posts.find(p => p.id === req.params.id && !p.deleted);
         if (!post) return res.status(404).json({ error: '帖子不存在' });

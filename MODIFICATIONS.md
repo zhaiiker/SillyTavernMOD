@@ -564,6 +564,10 @@ enableDownloadableTokenizers: false
    - 论坛图片上传实行 `png/jpg/gif/webp` MIME 白名单 + 二进制魔数校验，禁止 SVG 上传；图片与角色卡文件读取/评论删除增加文件名/ID 校验、目录边界校验与 `X-Content-Type-Options: nosniff`；公共角色卡导入纳入存储配额拦截。
 7. **防爆破、防竞态与防原型污染（`config.js`、`user-metadata.js`、`routes/public/register.js`、`routes/private/*`）**：
    - 邮箱验证码增加同邮箱冷却、同 IP 限流与错误次数上限；注册与 OAuth 消费邀请码增加并发锁；`config.js`/`user-metadata.js` 拦截 `__proto__`/`constructor`/`prototype`；管理接口统一校验 `provider` 白名单及用户 `handle` 合法性。
+8. **与官方接口配合边界加固（`index.js`、`routes/public/oauth.js`、`routes/private/set-password.js`、`routes/private/privacy-vault.js`、`routes/private/public-characters.js`、`services/default-template.js`）**：
+   - **封堵 OAuth 账号官方免密登录接管**：OAuth 新建账号写入 32 字节不可猜测随机密码哈希，同时在官方 `POST /api/users/login` 前置拦截未设本地密码的存量 OAuth 账号；`set-password.js` 结合 `meta.hasPassword === false` 保持 OAuth 用户首次免旧密码设密的完整体验，并对旧密码校验加入 5 分钟 10 次限流与 `timingSafeEqual`。
+   - **隐私金库防爆破与防事件循环阻塞 DoS**：`/api/stc/privacy-vault/unlock` 增加每用户 5 分钟 10 次失败限流（防口令爆破与并发 `scryptSync` 卡死主线程）。
+   - **防磁盘耗尽 / 魔数校验 / SSRF / 模板脱敏**：公共角色卡上传限制 20MB 并校验 PNG 魔数、改用直接依赖 `yaml.parse`；论坛帖子与评论限制内容上限；OAuth 外部 `fetch` 增加 15s 超时并禁止云元数据地址；默认模板复制 `secrets.json` 时自动剔除 `csrfSecret` 与他人保险箱密文。
 
 ## 升级指南
 

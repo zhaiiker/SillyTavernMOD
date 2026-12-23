@@ -70,11 +70,18 @@ router.get('/list', (req, res) => {
 
 /* ── Upload (uses global multer, field = "avatar") ── */
 
+const MAX_PUBLIC_CHAR_SIZE_BYTES = 20 * 1024 * 1024; // 单个公共角色卡上限 20MB，防磁盘耗尽
+
 router.post('/share', (req, res) => {
     (async () => {
         try {
             const file = req.file;
             if (!file) return res.status(400).json({ error: '请选择角色卡文件' });
+
+            if (file.size > MAX_PUBLIC_CHAR_SIZE_BYTES) {
+                if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
+                return res.status(413).json({ error: '角色卡文件大小不能超过 20MB' });
+            }
 
             const name = String(req.body.name || '').trim();
             if (!name) {
@@ -99,16 +106,21 @@ router.post('/share', (req, res) => {
                 return res.status(400).json({ error: '不支持的文件格式（支持 PNG / JSON / YAML）' });
             }
 
-            // Validate character file can be parsed
+            // Validate character file signature and format
             if (ext === 'json') {
                 JSON.parse(fs.readFileSync(file.path, 'utf8'));
             } else if (ext === 'yaml' || ext === 'yml') {
-                const yaml = (await import('js-yaml'));
-                yaml.load(fs.readFileSync(file.path, 'utf8'));
+                const yaml = (await import('yaml')).default;
+                yaml.parse(fs.readFileSync(file.path, 'utf8'));
             } else if (ext === 'png') {
+                const pngBuf = fs.readFileSync(file.path);
+                if (pngBuf.length < 8 || pngBuf[0] !== 0x89 || pngBuf[1] !== 0x50 || pngBuf[2] !== 0x4E || pngBuf[3] !== 0x47) {
+                    if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
+                    return res.status(400).json({ error: '无效的 PNG 文件内容' });
+                }
                 const { read } = await import('../../../character-card-parser.js');
                 try {
-                    JSON.parse(read(fs.readFileSync(file.path)));
+                    JSON.parse(read(pngBuf));
                 } catch {
                     /* no embedded data, that's OK */
                 }
@@ -226,8 +238,8 @@ router.post('/import/:id', (req, res) => {
                 const fallback = path.resolve(process.cwd(), 'public', 'img', 'ai4.png');
                 avatarBuffer = fs.existsSync(fallback) ? fs.readFileSync(fallback) : null;
             } else if (ext === 'yaml' || ext === 'yml') {
-                const yaml = await import('js-yaml');
-                jsonData = yaml.load(fs.readFileSync(filePath, 'utf8')) || {};
+                const yaml = (await import('yaml')).default;
+                jsonData = yaml.parse(fs.readFileSync(filePath, 'utf8')) || {};
                 const fallback = path.resolve(process.cwd(), 'public', 'img', 'ai4.png');
                 avatarBuffer = fs.existsSync(fallback) ? fs.readFileSync(fallback) : null;
             } else {

@@ -161,12 +161,13 @@ router.get('/:provider/callback', async (req, res) => {
             return res.redirect(`/register?oauth=${encodeURIComponent(encodedInfo)}`);
         }
 
-        // Create new user directly
+        // Create new user directly (generate unguessable random password so official /api/users/login cannot bypass auth)
         const safeUsername = typeof userInfo.username === 'string' && userInfo.username.trim()
             ? userInfo.username.trim()
             : `user-${userInfo.id}`;
         const handle = buildSafeOAuthHandle(safeUsername, userInfo.id);
-        const result = await createUser(handle, safeUsername, '');
+        const randomPassword = crypto.randomBytes(32).toString('hex');
+        const result = await createUser(handle, safeUsername, randomPassword);
 
         if (!result.success) {
             return res.status(400).send(`创建用户失败: ${result.error}`);
@@ -256,7 +257,8 @@ router.post('/complete-registration', async (req, res) => {
             ? pending.username.trim()
             : `user-${idStr}`;
         const handle = buildSafeOAuthHandle(baseUsername, idStr);
-        const result = await createUser(handle, baseUsername, '');
+        const randomPassword = crypto.randomBytes(32).toString('hex');
+        const result = await createUser(handle, baseUsername, randomPassword);
 
         if (!result.success) {
             return res.status(400).json({ error: result.error });
@@ -332,7 +334,7 @@ async function exchangeCode(provider, config, code, callbackUrl) {
             throw new Error('Unknown provider');
     }
 
-    const resp = await fetch(tokenUrl, { method: 'POST', headers, body });
+    const resp = await fetch(tokenUrl, { method: 'POST', headers, body, signal: AbortSignal.timeout(15000) });
     if (!resp.ok) throw new Error(`Token exchange failed: ${resp.status}`);
     return await resp.json();
 }
@@ -345,6 +347,7 @@ async function getUserInfo(provider, config, tokenData) {
         case 'github': {
             const resp = await fetch('https://api.github.com/user', {
                 headers: { 'Authorization': `token ${token}`, 'Accept': 'application/json', 'User-Agent': 'SillyTavern' },
+                signal: AbortSignal.timeout(15000),
             });
             const data = await resp.json();
             return { id: data.id, username: data.login, email: data.email, avatar: data.avatar_url };
@@ -352,6 +355,7 @@ async function getUserInfo(provider, config, tokenData) {
         case 'discord': {
             const resp = await fetch('https://discord.com/api/users/@me', {
                 headers: { 'Authorization': `Bearer ${token}` },
+                signal: AbortSignal.timeout(15000),
             });
             const data = await resp.json();
             const avatarUrl = data.avatar ? `https://cdn.discordapp.com/avatars/${data.id}/${data.avatar}.png` : null;
@@ -376,6 +380,7 @@ async function getUserInfo(provider, config, tokenData) {
                 const userInfoUrl = config.userInfoUrl || 'https://connect.linux.do/api/user';
                 const resp = await fetch(userInfoUrl, {
                     headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
+                    signal: AbortSignal.timeout(15000),
                 });
                 const data = await resp.json();
                 const userData = data.user || data;
