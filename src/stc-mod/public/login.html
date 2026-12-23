@@ -43,6 +43,8 @@
 
         #shadow_popup {
             background: transparent !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
             z-index: 100 !important;
             overflow: hidden !important;
         }
@@ -326,31 +328,8 @@
 </head>
 <body class="login">
 
-    <!-- Adaptive background: image on mobile, video on PC -->
-    <script>
-    (function(){
-        var mobile = window.matchMedia('(max-width:1023px)').matches ||
-            /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
-        var el = mobile ? document.createElement('img') : document.createElement('video');
-        el.id = 'stc-bg-video';
-        if (mobile) {
-            el.src = 'https://t.alcy.cc/moemp';
-            el.alt = '';
-        } else {
-            el.autoplay = true; el.muted = true; el.loop = true;
-            el.setAttribute('playsinline','');
-            var s = document.createElement('source');
-            s.src = 'https://t.alcy.cc/acg'; s.type = 'video/mp4';
-            el.appendChild(s);
-        }
-        el.addEventListener('error', function(){
-            var ov = document.getElementById('stc-bg-overlay');
-            if (ov) ov.style.background =
-                'radial-gradient(ellipse at top,#1c2028 0%,#0b0d11 65%,#060709 100%)';
-        });
-        document.currentScript.insertAdjacentElement('beforebegin', el);
-    })();
-    </script>
+    <!-- Adaptive background: cached 30min to avoid repeated video downloads -->
+    <script src="/stc-assets/bg-media.js"></script>
     <div id="stc-bg-overlay"></div>
 
     <div id="shadow_popup" style="opacity: 0;">
