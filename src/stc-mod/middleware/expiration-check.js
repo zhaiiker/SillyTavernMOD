@@ -5,12 +5,21 @@
  */
 import { isUserExpired, getUserMeta } from '../user-metadata.js';
 import { getStcConfig } from '../config.js';
+import { lockVault } from '../services/privacy-vault.js';
 
 /**
- * Express middleware that checks user account expiration.
+ * Express middleware that checks user account expiration and locks vault on logout/expiry.
  * If invitation codes are enabled and the user is expired, returns 401.
  */
 export function expirationCheckMiddleware(req, res, next) {
+    // 用户退出登录时立即锁定隐私金库，避免新会话继承旧解锁状态
+    if (req.method === 'POST' && req.path === '/api/users/logout' && req.user?.directories) {
+        try {
+            lockVault(req.user.directories);
+        } catch { /* ignore */ }
+        return next();
+    }
+
     // Only check if invitation codes (subscription) system is enabled
     if (!getStcConfig('enableInvitationCodes', false)) {
         return next();
@@ -18,11 +27,6 @@ export function expirationCheckMiddleware(req, res, next) {
 
     // Skip for unauthenticated requests
     if (!req.user?.profile?.handle) {
-        return next();
-    }
-
-    // 允许已过期用户正常调用登出接口
-    if (req.path === '/api/users/logout') {
         return next();
     }
 
@@ -37,7 +41,10 @@ export function expirationCheckMiddleware(req, res, next) {
         const meta = getUserMeta(handle);
         const purchaseLink = getStcConfig('purchaseLink', '');
 
-        // Clear session to force re-login
+        // Clear vault cache and session to force re-login
+        if (req.user?.directories) {
+            try { lockVault(req.user.directories); } catch { /* ignore */ }
+        }
         if (req.session) {
             req.session = null;
         }

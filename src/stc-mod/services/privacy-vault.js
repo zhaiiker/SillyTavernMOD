@@ -177,12 +177,13 @@ function writeVaultRecord(directories, record) {
  * @param {import('../../users.js').UserDirectoryList} directories
  * @param {Buffer} key
  */
-function cacheUnlockedKey(directories, key) {
+function cacheUnlockedKey(directories, key, recordCreatedAt = 0) {
     const cacheKey = getCacheKey(directories);
     const ttlMs = getUnlockTtlMs();
 
     unlockedVaults.set(cacheKey, {
         key: key,
+        recordCreatedAt,
         expiresAt: Date.now() + ttlMs,
     });
 
@@ -193,7 +194,7 @@ function cacheUnlockedKey(directories, key) {
             unlockedVaults.delete(cacheKey);
             console.log(`[STC-MOD] Vault: Cached key expired and locked for user: ${directories.user}`);
         }
-    }, ttlMs);
+    }, ttlMs).unref?.();
 }
 
 /**
@@ -208,6 +209,13 @@ function getUnlockedKey(directories) {
     if (!cached) return null;
 
     if (cached.expiresAt <= Date.now()) {
+        unlockedVaults.delete(cacheKey);
+        return null;
+    }
+
+    // 校验磁盘上的保险箱记录仍存在且未重建（防止删号后重建同名账号复用旧缓存）
+    const record = readVaultRecord(directories);
+    if (!record || (cached.recordCreatedAt && record.createdAt !== cached.recordCreatedAt)) {
         unlockedVaults.delete(cacheKey);
         return null;
     }
@@ -301,15 +309,21 @@ export function isEncryptedVaultValue(value) {
  */
 export function getVaultStatus(directories) {
     const record = readVaultRecord(directories);
-    const cached = unlockedVaults.get(getCacheKey(directories));
+    const cacheKey = getCacheKey(directories);
+    const cached = unlockedVaults.get(cacheKey);
 
-    const isUnlocked = !!(cached && cached.expiresAt > Date.now());
+    if (cached && (!record || cached.expiresAt <= Date.now() || (cached.recordCreatedAt && record.createdAt !== cached.recordCreatedAt))) {
+        unlockedVaults.delete(cacheKey);
+    }
+
+    const validCached = unlockedVaults.get(cacheKey);
+    const isUnlocked = !!(record && validCached && validCached.expiresAt > Date.now());
 
     return {
         enabled: !!record,
         unlocked: isUnlocked,
         requireForApiKeys: isVaultRequiredForApiKeys(),
-        expiresAt: isUnlocked ? cached.expiresAt : null,
+        expiresAt: isUnlocked ? validCached.expiresAt : null,
     };
 }
 
@@ -326,7 +340,7 @@ export function initializeVault(directories, passphrase) {
 
     const { record, key } = createVaultRecord(passphrase);
     writeVaultRecord(directories, record);
-    cacheUnlockedKey(directories, key);
+    cacheUnlockedKey(directories, key, record.createdAt);
 
     console.log(`[STC-MOD] Vault: Enabled for user ${directories.user}`);
     return true;
@@ -346,7 +360,7 @@ export function unlockVault(directories, passphrase) {
     }
 
     const key = verifyPassphrase(record, passphrase);
-    cacheUnlockedKey(directories, key);
+    cacheUnlockedKey(directories, key, record.createdAt);
     return true;
 }
 

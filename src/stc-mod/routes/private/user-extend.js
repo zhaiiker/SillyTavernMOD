@@ -10,6 +10,7 @@ import storage from 'node-persist';
 import { getUserMeta, setUserMeta, getAllUserMeta, isUserExpired, deleteUserMeta, recordActivity, resolveActivityTime, getUserStats } from '../../user-metadata.js';
 import * as invitationService from '../../services/invitation-codes.js';
 import { getUserStorageInfo, dailyCheckIn, canUserWrite, useStorageCode, calculateUserStorage } from '../../services/storage-quota.js';
+import { resetVault } from '../../services/privacy-vault.js';
 import { requireAdminMiddleware, getAllUserHandles, toKey, getUserDirectories } from '../../../users.js';
 import { getStcConfig } from '../../config.js';
 
@@ -57,7 +58,7 @@ function isValidHandle(handle) {
  * @param {string} handle
  * @returns {Promise<{success: boolean, error: string}>}
  */
-async function deleteUserWithLock(handle) {
+async function deleteUserWithLock(handle, { protectAdmin = false } = {}) {
     if (!isValidHandle(handle) || handle === 'default-user') {
         return { success: false, error: 'Invalid or protected handle' };
     }
@@ -65,17 +66,23 @@ async function deleteUserWithLock(handle) {
     if (!existing) {
         return { success: false, error: 'User not found' };
     }
+    if (protectAdmin && existing.admin) {
+        return { success: false, error: 'Protected admin account' };
+    }
     
     const release = await acquireUserDeletionLock(handle);
     try {
         // 1. Remove from SillyTavern user registry (node-persist)
         await storage.removeItem(toKey(handle));
         
-        // 2. Delete user data directory (chats, characters, backups, etc.)
+        // 2. Clear privacy vault memory cache & on-disk record (prevents state carryover on handle reuse)
         const dirs = getUserDirectories(handle);
+        try { resetVault(dirs); } catch { /* best-effort */ }
+
+        // 3. Delete user data directory (chats, characters, backups, etc.)
         await fsPromises.rm(dirs.root, { recursive: true, force: true });
         
-        // 3. Remove STC extended metadata
+        // 4. Remove STC extended metadata
         deleteUserMeta(handle);
         
         return { success: true, error: '' };
@@ -268,6 +275,9 @@ router.post('/delete-inactive', requireAdminMiddleware, async (req, res) => {
 
         for (const [handle, meta] of Object.entries(allMeta)) {
             if (handle === 'default-user') continue;
+            // 按实际管理员权限排除账户，避免误删或误提醒任何拥有 admin 权限的用户
+            const userRecord = await storage.getItem(toKey(handle));
+            if (!userRecord || userRecord.admin) continue;
             const lastActive = resolveActivityTime(meta);
             if (now - lastActive > threshold) {
                 // Skip users with significant data (storage >= minStorageMB)
@@ -339,11 +349,11 @@ router.post('/delete-inactive', requireAdminMiddleware, async (req, res) => {
             }
         }
 
-        // Fully purge each user: SillyTavern registry + data directory + STC metadata
+        // Fully purge each user: SillyTavern registry + vault + data directory + STC metadata
         /** @type {Array<{handle:string,error:string}>} */
         const purgeErrors = [];
         for (const c of candidates) {
-            const result = await deleteUserWithLock(c.handle);
+            const result = await deleteUserWithLock(c.handle, { protectAdmin: true });
             if (!result.success) {
                 purgeErrors.push({ handle: c.handle, error: result.error });
             }
@@ -373,6 +383,9 @@ router.post('/warn-inactive', requireAdminMiddleware, async (req, res) => {
 
         for (const [handle, meta] of Object.entries(allMeta)) {
             if (handle === 'default-user') continue;
+            // 按实际管理员权限排除账户，避免误删或误提醒任何拥有 admin 权限的用户
+            const userRecord = await storage.getItem(toKey(handle));
+            if (!userRecord || userRecord.admin) continue;
             const lastActive = resolveActivityTime(meta);
             if (now - lastActive > threshold) {
                 // Skip users with significant data

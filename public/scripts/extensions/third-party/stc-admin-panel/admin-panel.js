@@ -1007,7 +1007,7 @@ async function renderTemplateTab(container) {
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px;font-size:.85em">
           ${[
             ['settings','settings.json','核心','default'],
-            ['secrets','secrets.json','核心','default'],
+            ['secrets','secrets.json','核心'],
             ['characters','默认角色卡','内容','default'],
             ['worlds','世界书 / Lorebook','内容'],
             ['themes','主题','内容','default'],
